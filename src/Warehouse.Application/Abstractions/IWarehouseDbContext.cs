@@ -2,7 +2,17 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Warehouse.Domain.Administration;
+using Warehouse.Domain.Catalog;
+using Warehouse.Domain.Documents;
+using Warehouse.Domain.Inventory;
+using Warehouse.Domain.Partners;
+using Warehouse.Domain.Security;
 using Warehouse.Domain.Settings;
+using Warehouse.Domain.Stock;
+using Warehouse.Domain.Warehousing;
+using WarehouseEntity = Warehouse.Domain.Warehousing.Warehouse;
 
 namespace Warehouse.Application.Abstractions;
 
@@ -13,6 +23,73 @@ namespace Warehouse.Application.Abstractions;
 public interface IWarehouseDbContext : IAsyncDisposable
 {
     DbSet<ApplicationSetting> ApplicationSettings { get; }
+
+    DbSet<UnitOfMeasure> UnitsOfMeasure { get; }
+
+    DbSet<TaxGroup> TaxGroups { get; }
+
+    DbSet<ProductCategory> ProductCategories { get; }
+
+    DbSet<Product> Products { get; }
+
+    DbSet<ProductUnit> ProductUnits { get; }
+
+    DbSet<ProductBarcode> ProductBarcodes { get; }
+
+    DbSet<PriceHistory> PriceHistory { get; }
+
+    DbSet<BusinessPartner> BusinessPartners { get; }
+
+    DbSet<WarehouseEntity> Warehouses { get; }
+
+    DbSet<StorageLocation> StorageLocations { get; }
+
+    DbSet<Batch> Batches { get; }
+
+    DbSet<SerialNumber> SerialNumbers { get; }
+
+    DbSet<StockBalance> StockBalances { get; }
+
+    DbSet<StockMovement> StockMovements { get; }
+
+    DbSet<CostLayer> CostLayers { get; }
+
+    DbSet<Reservation> Reservations { get; }
+
+    DbSet<StockDocument> StockDocuments { get; }
+
+    DbSet<StockDocumentLine> StockDocumentLines { get; }
+
+    DbSet<DocumentNumberSequence> DocumentNumberSequences { get; }
+
+    DbSet<InventoryDocument> InventoryDocuments { get; }
+
+    DbSet<InventoryLine> InventoryLines { get; }
+
+    DbSet<InventoryCount> InventoryCounts { get; }
+
+    DbSet<User> Users { get; }
+
+    DbSet<Role> Roles { get; }
+
+    DbSet<Permission> Permissions { get; }
+
+    DbSet<UserRole> UserRoles { get; }
+
+    DbSet<RolePermission> RolePermissions { get; }
+
+    DbSet<UserWarehouse> UserWarehouses { get; }
+
+    DbSet<AuditLog> AuditLogs { get; }
+
+    DbSet<BackupHistory> BackupHistory { get; }
+
+    DbSet<UserPreference> UserPreferences { get; }
+
+    DbSet<LabelTemplate> LabelTemplates { get; }
+
+    /// <summary>Достъп до транзакции за операции, които трябва да са атомарни (приключване на документ).</summary>
+    DatabaseFacade Database { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

@@ -1,14 +1,17 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Warehouse.Application;
 using Warehouse.Application.Abstractions;
 using Warehouse.Infrastructure;
+using Warehouse.Infrastructure.Persistence;
 
 namespace Warehouse.Tests.TestSupport;
 
@@ -35,6 +38,7 @@ public sealed class TestHost : IAsyncDisposable
                 ["Storage:BackupsFolder"] = BackupsFolder,
                 ["Storage:ImagesFolder"] = Path.Combine(RootFolder, "Images"),
                 ["Storage:LogsFolder"] = Path.Combine(RootFolder, "Logs"),
+                ["Security:InitialAdminPassword"] = InitialAdminPassword,
             })
             .Build();
 
@@ -49,6 +53,8 @@ public sealed class TestHost : IAsyncDisposable
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
     }
 
+    public const string InitialAdminPassword = "Test-Admin-2026!";
+
     public string RootFolder { get; }
 
     public string DatabasePath { get; }
@@ -58,6 +64,13 @@ public sealed class TestHost : IAsyncDisposable
     public FakeTimeProvider Clock { get; }
 
     public IServiceProvider Services => _provider;
+
+    /// <summary>Създава базата с миграциите и началните данни и връща нов контекст.</summary>
+    public async Task<WarehouseDbContext> CreateInitializedContextAsync(CancellationToken cancellationToken)
+    {
+        await Get<IDatabaseInitializer>().InitializeAsync(cancellationToken);
+        return await Get<IDbContextFactory<WarehouseDbContext>>().CreateDbContextAsync(cancellationToken);
+    }
 
     public T Get<T>()
         where T : notnull => _provider.GetRequiredService<T>();

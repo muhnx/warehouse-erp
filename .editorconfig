@@ -17,5 +17,11 @@ csharp_style_var_for_built_in_types = false:suggestion
 # CA1848 (LoggerMessage делегати) е прекалено строго за настолно приложение с малък обем логове.
 dotnet_diagnostic.CA1848.severity = suggestion
 dotnet_diagnostic.CA1873.severity = suggestion
+# CA1711 е насочено към остарелия System.Security.Permissions; Permission и RolePermission са имена на домейн понятия.
+dotnet_diagnostic.CA1711.severity = none
 # CA1515 изисква internal типове; публичните типове са нужни за тестовете и DI между проектите.
 dotnet_diagnostic.CA1515.severity = none
+
+# Миграциите се генерират от dotnet ef; анализаторите не се прилагат към тях.
+[src/Warehouse.Infrastructure/Persistence/Migrations/*.cs]
+generated_code = true

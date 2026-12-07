@@ -21,17 +21,20 @@ internal sealed class DatabaseInitializer : IDatabaseInitializer
 {
     private readonly IDbContextFactory<WarehouseDbContext> _contextFactory;
     private readonly AppPaths _paths;
+    private readonly DatabaseSeeder _seeder;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<DatabaseInitializer> _logger;
 
     public DatabaseInitializer(
         IDbContextFactory<WarehouseDbContext> contextFactory,
         AppPaths paths,
+        DatabaseSeeder seeder,
         TimeProvider timeProvider,
         ILogger<DatabaseInitializer> logger)
     {
         _contextFactory = contextFactory;
         _paths = paths;
+        _seeder = seeder;
         _timeProvider = timeProvider;
         _logger = logger;
     }
@@ -47,7 +50,7 @@ internal sealed class DatabaseInitializer : IDatabaseInitializer
         {
             _logger.LogInformation("Създаване на нова база данни в {DatabasePath}", _paths.DatabasePath);
             await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-            await SeedAsync(context, cancellationToken).ConfigureAwait(false);
+            await _seeder.SeedAsync(context, isNewDatabase: true, cancellationToken).ConfigureAwait(false);
             return new DatabaseInitializationResult(DatabaseInitializationStatus.Created, _paths.DatabasePath, 0);
         }
 
@@ -62,7 +65,7 @@ internal sealed class DatabaseInitializer : IDatabaseInitializer
             return new DatabaseInitializationResult(DatabaseInitializationStatus.PendingMigrations, _paths.DatabasePath, pending.Count);
         }
 
-        await SeedAsync(context, cancellationToken).ConfigureAwait(false);
+        await _seeder.SeedAsync(context, isNewDatabase: false, cancellationToken).ConfigureAwait(false);
         return new DatabaseInitializationResult(DatabaseInitializationStatus.UpToDate, _paths.DatabasePath, 0);
     }
 
@@ -78,7 +81,7 @@ internal sealed class DatabaseInitializer : IDatabaseInitializer
         await using (WarehouseDbContext context = await _contextFactory.CreateDbContextAsync(cancellationToken).ConfigureAwait(false))
         {
             await context.Database.MigrateAsync(cancellationToken).ConfigureAwait(false);
-            await SeedAsync(context, cancellationToken).ConfigureAwait(false);
+            await _seeder.SeedAsync(context, isNewDatabase: false, cancellationToken).ConfigureAwait(false);
         }
 
         IReadOnlyList<string> problems = await SqliteMaintenance.CheckIntegrityAsync(_paths.DatabasePath, cancellationToken).ConfigureAwait(false);
@@ -90,32 +93,5 @@ internal sealed class DatabaseInitializer : IDatabaseInitializer
 
         _logger.LogInformation("Миграциите са приложени успешно");
         return backupPath;
-    }
-
-    /// <summary>Добавя само липсващите начални данни; съществуващите стойности не се променят.</summary>
-    private async Task SeedAsync(WarehouseDbContext context, CancellationToken cancellationToken)
-    {
-        DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
-        HashSet<string> existingKeys = (await context.ApplicationSettings
-                .Select(s => s.Key)
-                .ToListAsync(cancellationToken)
-                .ConfigureAwait(false))
-            .ToHashSet(StringComparer.Ordinal);
-
-        int added = 0;
-        foreach (KeyValuePair<string, string> setting in DefaultSettings.Values)
-        {
-            if (!existingKeys.Contains(setting.Key))
-            {
-                context.ApplicationSettings.Add(new ApplicationSetting(setting.Key, setting.Value, nowUtc));
-                added++;
-            }
-        }
-
-        if (added > 0)
-        {
-            await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
-            _logger.LogInformation("Добавени са {Count} стандартни настройки", added);
-        }
     }
 }
