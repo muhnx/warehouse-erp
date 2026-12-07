@@ -78,6 +78,7 @@ internal sealed class StockDocumentLineConfiguration : IEntityTypeConfiguration<
             t.HasCheckConstraint("CK_StockDocumentLines_Discount", $"{Num("DiscountPercent")} BETWEEN 0 AND 100");
             t.HasCheckConstraint("CK_StockDocumentLines_TaxRate", $"{Num("TaxRatePercent")} BETWEEN 0 AND 100");
             t.HasCheckConstraint("CK_StockDocumentLines_LineNo", "\"LineNo\" >= 1");
+            t.HasCheckConstraint("CK_StockDocumentLines_Direction", "\"Direction\" IS NULL OR \"Direction\" IN (1, -1)");
         });
         builder.HasKey(e => e.Id);
         builder.Property(e => e.Quantity).Quantity();

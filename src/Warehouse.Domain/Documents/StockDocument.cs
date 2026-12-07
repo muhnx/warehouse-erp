@@ -120,6 +120,16 @@ public sealed class StockDocument : AuditableEntity
         }
 
         var line = new StockDocumentLine(NextLineNo(), data, baseUnitDecimalPlaces);
+        if (Type == DocumentType.StockCorrection && line.Direction is null)
+        {
+            throw new DomainException("Изберете дали редът на корекцията увеличава или намалява наличността.");
+        }
+
+        if (Type != DocumentType.StockCorrection && line.Direction is not null)
+        {
+            throw new DomainException("Посока на реда се задава само при корекция на наличност.");
+        }
+
         ValidateTracking(product, line);
         _lines.Add(line);
         return line;
@@ -238,10 +248,18 @@ public sealed class StockDocument : AuditableEntity
         Status = DocumentStatus.Reversed;
     }
 
+    /// <summary>Дали редът увеличава наличността. При корекция посоката е на ниво ред.</summary>
+    public bool IncreasesStock(StockDocumentLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return Type == DocumentType.StockCorrection ? line.Direction == MovementDirection.In : Rule.IncreasesStock;
+    }
+
     private void ValidateForConfirmation()
     {
         DocumentTypeRule rule = Rule;
-        if (_lines.Count == 0)
+        // Редовете на инвентаризацията са в InventoryDocument; самият документ INV няма складови редове.
+        if (_lines.Count == 0 && Type != DocumentType.Inventory)
         {
             throw new DomainException("Документът няма редове.");
         }
@@ -279,12 +297,13 @@ public sealed class StockDocument : AuditableEntity
 
     private void ValidateTracking(Product product, StockDocumentLine line)
     {
-        if (product.TracksBatches && line.BatchId is null && line.BatchNumber is null)
+        // При изписване партидата може да остане празна: тя се избира автоматично по FEFO/FIFO при приключването.
+        if (product.TracksBatches && IncreasesStock(line) && line.BatchId is null && line.BatchNumber is null)
         {
             throw new DomainException($"Артикулът {product.Code} се проследява по партиди. Въведете партида.");
         }
 
-        if (product.TracksExpiry && Rule.IncreasesStock && line.BatchId is null && line.ExpiryDate is null)
+        if (product.TracksExpiry && IncreasesStock(line) && line.BatchId is null && line.ExpiryDate is null)
         {
             throw new DomainException($"Артикулът {product.Code} има срок на годност. Въведете срока.");
         }

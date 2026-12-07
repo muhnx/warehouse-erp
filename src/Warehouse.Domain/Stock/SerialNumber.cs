@@ -79,6 +79,19 @@ public sealed class SerialNumber : Entity, IVersioned
         CurrentLocationId = null;
     }
 
+    /// <summary>Връща в наличност номер, изписан или бракуван с документ, който се сторнира.</summary>
+    public void RestoreByReversal(long warehouseId, long? locationId)
+    {
+        if (Status == SerialNumberStatus.InStock)
+        {
+            throw new DomainException($"Серийният номер {Serial} вече е в наличност.");
+        }
+
+        Status = SerialNumberStatus.InStock;
+        CurrentWarehouseId = Guard.Id(warehouseId, "Склад");
+        CurrentLocationId = locationId;
+    }
+
     private void EnsureInStock()
     {
         if (Status != SerialNumberStatus.InStock)

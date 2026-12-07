@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Warehouse.Domain.Administration;
 using Warehouse.Domain.Catalog;
@@ -90,6 +91,9 @@ public interface IWarehouseDbContext : IAsyncDisposable
 
     /// <summary>Достъп до транзакции за операции, които трябва да са атомарни (приключване на документ).</summary>
     DatabaseFacade Database { get; }
+
+    EntityEntry<TEntity> Entry<TEntity>(TEntity entity)
+        where TEntity : class;
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

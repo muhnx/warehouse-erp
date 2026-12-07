@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Warehouse.Application.Abstractions;
 using Warehouse.Application.Common;
+using Warehouse.Domain.Common;
 using Warehouse.Domain.Settings;
 
 namespace Warehouse.Application.Settings;
@@ -65,9 +66,19 @@ public sealed class SettingsService : ISettingsService
         {
             context.ApplicationSettings.Add(new ApplicationSetting(key, value, nowUtc));
         }
-        else if (!setting.ChangeValue(value, nowUtc, _currentUser.UserId))
+        else
         {
-            return;
+            if (key == SettingKeys.ValuationMethod
+                && !string.Equals(setting.Value, value, StringComparison.Ordinal)
+                && await context.StockMovements.AnyAsync(cancellationToken).ConfigureAwait(false))
+            {
+                throw new DomainException("Методът за остойностяване не може да се променя, след като има складови движения.");
+            }
+
+            if (!setting.ChangeValue(value, nowUtc, _currentUser.UserId))
+            {
+                return;
+            }
         }
 
         try

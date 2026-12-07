@@ -772,6 +772,9 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("TEXT");
 
+                    b.Property<int?>("Direction")
+                        .HasColumnType("INTEGER");
+
                     b.Property<decimal>("DiscountPercent")
                         .HasPrecision(5, 2)
                         .HasColumnType("TEXT");
@@ -859,6 +862,8 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                     b.ToTable("StockDocumentLines", null, t =>
                         {
                             t.HasCheckConstraint("CK_StockDocumentLines_BaseQuantity", "CAST(\"BaseQuantity\" AS REAL) > 0");
+
+                            t.HasCheckConstraint("CK_StockDocumentLines_Direction", "\"Direction\" IS NULL OR \"Direction\" IN (1, -1)");
 
                             t.HasCheckConstraint("CK_StockDocumentLines_Discount", "CAST(\"DiscountPercent\" AS REAL) BETWEEN 0 AND 100");
 
@@ -973,7 +978,7 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
 
                     b.ToTable("InventoryDocuments", null, t =>
                         {
-                            t.HasCheckConstraint("CK_InventoryDocuments_Stage", "\"Stage\" BETWEEN 1 AND 5");
+                            t.HasCheckConstraint("CK_InventoryDocuments_Stage", "\"Stage\" BETWEEN 1 AND 6");
 
                             t.HasCheckConstraint("CK_InventoryDocuments_Version", "\"Version\" >= 1");
                         });
@@ -1558,6 +1563,9 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                         .HasPrecision(18, 4)
                         .HasColumnType("TEXT");
 
+                    b.Property<long?>("SerialNumberId")
+                        .HasColumnType("INTEGER");
+
                     b.Property<long?>("SourceDocumentId")
                         .HasColumnType("INTEGER");
 
@@ -1580,6 +1588,8 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                     b.HasIndex("ExpiresAtUtc");
 
                     b.HasIndex("LocationId");
+
+                    b.HasIndex("SerialNumberId");
 
                     b.HasIndex("SourceDocumentId");
 
@@ -2285,6 +2295,11 @@ namespace Warehouse.Infrastructure.Persistence.Migrations
                         .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Warehouse.Domain.Stock.SerialNumber", null)
+                        .WithMany()
+                        .HasForeignKey("SerialNumberId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("Warehouse.Domain.Documents.StockDocument", null)
                         .WithMany()

@@ -7,6 +7,9 @@ public static class SettingKeys
     public const string BaseCurrency = "General.BaseCurrency";
     public const string ValuationMethod = "Valuation.Method";
     public const string AllowNegativeStock = "Stock.AllowNegative";
+
+    /// <summary>Дата (yyyy-MM-dd), до която включително периодът е заключен. Празно = няма заключен период.</summary>
+    public const string StockLockedUntil = "Stock.LockedUntil";
     public const string BackupKeepCount = "Backup.KeepCount";
     public const string BackupOnExit = "Backup.OnExit";
     public const string LoginMaxFailedAttempts = "Security.MaxFailedLoginAttempts";

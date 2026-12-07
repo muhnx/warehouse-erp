@@ -64,25 +64,29 @@ public sealed class StockBalance : Entity, IVersioned
     }
 
     /// <summary>
-    /// Намалява наличността. Без разрешение за отрицателна наличност не може да се изпише повече от свободното
-    /// (или от наличното, ако <paramref name="consumesReservation"/> е true – изписване срещу собствена резервация).
+    /// Намалява наличността и стойността ѝ с точно подадената стойност, за да съвпада с движението.
+    /// Без разрешение за отрицателна наличност не може да се изпише повече от свободното количество плюс
+    /// <paramref name="consumedReservation"/> – частта, която се изписва срещу собствена резервация (правило П02).
     /// </summary>
-    public void Decrease(decimal quantity, decimal value, bool allowNegative, bool consumesReservation)
+    public void Decrease(decimal quantity, decimal value, bool allowNegative, decimal consumedReservation = 0m)
     {
         Guard.Positive(quantity, "Количество");
-        decimal limit = consumesReservation ? Quantity : Quantity - ReservedQuantity;
+        Guard.NotNegative(value, "Стойност");
+        Guard.NotNegative(consumedReservation, "Изписано срещу резервация");
+        if (consumedReservation > quantity || consumedReservation > ReservedQuantity)
+        {
+            throw new DomainException("Изписаното срещу резервация количество надвишава резервираното.");
+        }
+
+        decimal limit = Quantity - ReservedQuantity + consumedReservation;
         if (!allowNegative && quantity > limit)
         {
             throw new DomainException($"Недостатъчна наличност. Налично за изписване: {limit:0.####}, искано: {quantity:0.####}.");
         }
 
-        if (consumesReservation)
-        {
-            ReservedQuantity = DecimalPrecision.Quantity(Math.Max(0m, ReservedQuantity - quantity));
-        }
-
+        ReservedQuantity = DecimalPrecision.Quantity(ReservedQuantity - consumedReservation);
         Quantity = DecimalPrecision.Quantity(Quantity - quantity);
-        TotalCost = Quantity == 0 ? 0m : DecimalPrecision.Amount(TotalCost - value);
+        TotalCost = DecimalPrecision.Amount(TotalCost - value);
     }
 
     public void Reserve(decimal quantity)

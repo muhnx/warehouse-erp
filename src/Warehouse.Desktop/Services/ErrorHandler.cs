@@ -33,6 +33,11 @@ public sealed class ErrorHandler : IErrorHandler
                 ShowOnUiThread(() => _dialogs.ShowWarning(domainException.Message));
                 return;
 
+            case AccessDeniedException denied:
+                _logger.LogWarning("Отказан достъп при {Operation}: {Reason}", operation, denied.Message);
+                ShowOnUiThread(() => _dialogs.ShowWarning(denied.Message));
+                return;
+
             case ConcurrencyConflictException conflict:
                 _logger.LogWarning(conflict, "Конфликт при едновременна промяна при {Operation}", operation);
                 ShowOnUiThread(() => _dialogs.ShowWarning(conflict.Message));
