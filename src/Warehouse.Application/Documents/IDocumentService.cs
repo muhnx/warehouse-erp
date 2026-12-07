@@ -21,6 +21,9 @@ public interface IDocumentService
     /// <summary>Добавя ред и връща номера му.</summary>
     Task<int> AddLineAsync(long documentId, long expectedVersion, DocumentLineModel line, CancellationToken cancellationToken = default);
 
+    /// <summary>Променя количеството на ред (например при повторно сканиране на същия баркод).</summary>
+    Task ChangeLineQuantityAsync(long documentId, long expectedVersion, int lineNo, decimal quantity, CancellationToken cancellationToken = default);
+
     Task RemoveLineAsync(long documentId, long expectedVersion, int lineNo, CancellationToken cancellationToken = default);
 
     /// <summary>Потвърждава и дава окончателен номер. Връща номера.</summary>

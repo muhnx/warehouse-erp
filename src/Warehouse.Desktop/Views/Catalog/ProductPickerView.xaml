@@ -1,0 +1,42 @@
+<UserControl x:Class="Warehouse.Desktop.Views.Catalog.ProductPickerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Catalog"
+             xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ProductPickerViewModel}">
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <Button DockPanel.Dock="Right" Content="_Търси" Command="{Binding SearchCommand}" Margin="8,0,0,0" />
+            <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" b:FocusOnLoad.IsEnabled="True" b:SelectAllOnFocus.IsEnabled="True"
+                     ToolTip="Код, наименование, баркод, каталожен номер или производител" AutomationProperties.Name="Търсене">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Enter" Command="{Binding SearchCommand}" />
+                    <KeyBinding Key="Down" Command="{Binding SearchCommand}" />
+                </TextBox.InputBindings>
+            </TextBox>
+        </DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="_Избери" Command="{Binding SelectCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
+                <Button Content="_Отказ" Command="{Binding CancelCommand}" IsCancel="True" Margin="0" />
+            </StackPanel>
+            <TextBlock Text="{Binding ResultInfo}" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" />
+        </DockPanel>
+        <DataGrid ItemsSource="{Binding Products}" SelectedItem="{Binding SelectedProduct}">
+            <DataGrid.InputBindings>
+                <KeyBinding Key="Enter" Command="{Binding SelectCommand}" />
+                <MouseBinding Gesture="LeftDoubleClick" Command="{Binding SelectCommand}" />
+            </DataGrid.InputBindings>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Код" Binding="{Binding Code}" Width="110" />
+                <DataGridTextColumn Header="Наименование" Binding="{Binding Name}" Width="2*" />
+                <DataGridTextColumn Header="М.ед." Binding="{Binding BaseUnitCode}" Width="60" />
+                <DataGridTextColumn Header="Баркод" Binding="{Binding PrimaryBarcode}" Width="130" />
+                <DataGridTextColumn Header="Категория" Binding="{Binding CategoryName}" Width="*" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

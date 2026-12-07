@@ -39,6 +39,7 @@ internal sealed class AuditWriter : IAuditWriter
         object? oldValues = null,
         object? newValues = null,
         string? reason = null,
+        AuditActor? actor = null,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(context);
@@ -63,8 +64,8 @@ internal sealed class AuditWriter : IAuditWriter
             new AuditEntryData
             {
                 OccurredAtUtc = _timeProvider.GetUtcNow().UtcDateTime,
-                UserId = _currentUser.UserId,
-                UserName = _currentUser.UserName ?? "(система)",
+                UserId = actor is null ? _currentUser.UserId : actor.UserId,
+                UserName = actor?.UserName ?? _currentUser.UserName ?? "(система)",
                 MachineName = _currentUser.MachineName,
                 Action = action,
                 EntityType = entityType,

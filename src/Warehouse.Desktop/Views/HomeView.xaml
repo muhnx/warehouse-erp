@@ -6,47 +6,157 @@
              xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:HomeViewModel}">
-    <StackPanel MaxWidth="900" HorizontalAlignment="Left">
-        <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleStyle}" />
-        <TextBlock Text="{Binding Today}" Style="{StaticResource LabelTextStyle}" Margin="0,0,0,16" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="_Обнови (F5)" Command="{Binding RefreshCommand}" VerticalAlignment="Top"
+                        Visibility="{Binding CanSeeDashboard, Converter={StaticResource BoolToVisibility}}" />
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleStyle}" Margin="0,0,0,4" />
+                    <TextBlock Text="{Binding Today}" Style="{StaticResource LabelTextStyle}" Margin="0,0,0,16" />
+                </StackPanel>
+            </DockPanel>
 
-        <Border Style="{StaticResource CardStyle}">
-            <StackPanel>
-                <TextBlock Text="Състояние на системата" Style="{StaticResource SectionTitleStyle}" />
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
+            <!-- Показатели -->
+            <WrapPanel Visibility="{Binding CanSeeDashboard, Converter={StaticResource BoolToVisibility}}">
+                <Border Style="{StaticResource StatCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Data.ActiveProducts, FallbackValue=—}" Style="{StaticResource StatValueStyle}" />
+                        <TextBlock Text="Активни артикули" Style="{StaticResource StatLabelStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding StockValueText}" Style="{StaticResource StatValueStyle}" FontSize="20" />
+                        <TextBlock Text="Стойност на наличностите" Style="{StaticResource StatLabelStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Data.ProductsBelowMinimum, FallbackValue=—}" Style="{StaticResource StatValueStyle}" Foreground="{DynamicResource WarningBrush}" />
+                        <TextBlock Text="Под минималното количество" Style="{StaticResource StatLabelStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Data.ProductsWithoutStock, FallbackValue=—}" Style="{StaticResource StatValueStyle}" />
+                        <TextBlock Text="Без наличност" Style="{StaticResource StatLabelStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Data.ExpiringBatches, FallbackValue=—}" Style="{StaticResource StatValueStyle}" Foreground="{DynamicResource WarningBrush}" />
+                        <TextBlock Text="{Binding ExpiringLabel}" Style="{StaticResource StatLabelStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Data.ExpiredBatches, FallbackValue=—}" Style="{StaticResource StatValueStyle}" Foreground="{DynamicResource ErrorBrush}" />
+                        <TextBlock Text="Изтекли партиди с наличност" Style="{StaticResource StatLabelStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Data.OpenDocuments, FallbackValue=—}" Style="{StaticResource StatValueStyle}" />
+                        <TextBlock Text="Неприключени документи" Style="{StaticResource StatLabelStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource StatCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Data.MovementsToday, FallbackValue=—}" Style="{StaticResource StatValueStyle}" />
+                        <TextBlock Text="Документи с движения днес" Style="{StaticResource StatLabelStyle}" />
+                    </StackPanel>
+                </Border>
+            </WrapPanel>
 
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Версия:" Style="{StaticResource LabelTextStyle}" />
-                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ApplicationVersion}" Style="{StaticResource ValueTextStyle}" />
+            <!-- Таблици -->
+            <Grid Visibility="{Binding CanSeeDashboard, Converter={StaticResource BoolToVisibility}}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Основна валута:" Style="{StaticResource LabelTextStyle}" />
-                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BaseCurrency}" Style="{StaticResource ValueTextStyle}" />
+                <Border Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="3" Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Последни операции" Style="{StaticResource SectionTitleStyle}" />
+                        <DataGrid ItemsSource="{Binding RecentDocuments}" MaxHeight="260" AutomationProperties.Name="Последни операции">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Номер" Binding="{Binding Number}" Width="120" />
+                                <DataGridTextColumn Header="Вид" Binding="{Binding TypeName}" Width="*" />
+                                <DataGridTextColumn Header="Дата" Binding="{Binding DocumentDate, Converter={StaticResource DateOnly}}" Width="100" />
+                                <DataGridTextColumn Header="Статус" Binding="{Binding Status, Converter={StaticResource DisplayName}}" Width="110" />
+                                <DataGridTextColumn Header="Приключен" Binding="{Binding PostedAtUtc, Converter={StaticResource UtcToLocal}}" Width="140" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
 
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Метод на остойностяване:" Style="{StaticResource LabelTextStyle}" />
-                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ValuationMethod}" Style="{StaticResource ValueTextStyle}" />
+                <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Най-движени артикули (30 дни)" Style="{StaticResource SectionTitleStyle}" />
+                        <DataGrid ItemsSource="{Binding TopMovedProducts}" MaxHeight="220">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Код" Binding="{Binding Code}" Width="90" />
+                                <DataGridTextColumn Header="Наименование" Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Header="Изписано" Binding="{Binding Quantity, StringFormat=N2}" Width="90" ElementStyle="{StaticResource NumberCellStyle}" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
 
-                    <TextBlock Grid.Row="3" Grid.Column="0" Text="База данни:" Style="{StaticResource LabelTextStyle}" />
-                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding DatabasePath, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
-                             Background="Transparent" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
+                <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource CardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding SlowMovingLabel}" Style="{StaticResource SectionTitleStyle}" TextWrapping="Wrap" />
+                        <DataGrid ItemsSource="{Binding SlowMovingProducts}" MaxHeight="220">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Код" Binding="{Binding Code}" Width="90" />
+                                <DataGridTextColumn Header="Наименование" Binding="{Binding Name}" Width="*" />
+                                <DataGridTextColumn Header="Наличност" Binding="{Binding Quantity, StringFormat=N2}" Width="90" ElementStyle="{StaticResource NumberCellStyle}" />
+                                <DataGridTextColumn Header="Последно движение" Binding="{Binding LastMovementUtc, Converter={StaticResource UtcToLocal}, ConverterParameter=dd.MM.yyyy}" Width="130" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </StackPanel>
+                </Border>
+            </Grid>
 
-                    <TextBlock Grid.Row="4" Grid.Column="0" Text="Папка за архиви:" Style="{StaticResource LabelTextStyle}" />
-                    <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding BackupsFolder, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
-                             Background="Transparent" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
-                </Grid>
-            </StackPanel>
-        </Border>
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Състояние на системата" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-        <TextBlock Style="{StaticResource LabelTextStyle}" TextWrapping="Wrap"
-                   Text="Таблото с показатели (наличности, изтичащи партиди, движения за деня) се добавя в етап 6." />
-    </StackPanel>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Версия:" Style="{StaticResource LabelTextStyle}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ApplicationVersion}" Style="{StaticResource ValueTextStyle}" />
+
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Основна валута:" Style="{StaticResource LabelTextStyle}" />
+                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding BaseCurrency}" Style="{StaticResource ValueTextStyle}" />
+
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Метод на остойностяване:" Style="{StaticResource LabelTextStyle}" />
+                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ValuationMethod}" Style="{StaticResource ValueTextStyle}" />
+
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="База данни:" Style="{StaticResource LabelTextStyle}" />
+                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding DatabasePath, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent" />
+
+                        <TextBlock Grid.Row="4" Grid.Column="0" Text="Папка за архиви:" Style="{StaticResource LabelTextStyle}" />
+                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding BackupsFolder, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" Background="Transparent" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

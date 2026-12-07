@@ -1,0 +1,77 @@
+<UserControl x:Class="Warehouse.Desktop.Views.Documents.DocumentListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Documents"
+             xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:DeliveriesViewModel}">
+    <!-- Общ изглед за „Доставки“, „Изписвания“ и „Трансфери“; различават се само по ViewModel-а. -->
+    <UserControl.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+        <KeyBinding Key="Insert" Command="{Binding NewCommand}" />
+        <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
+    </UserControl.InputBindings>
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" Style="{StaticResource PageTitleStyle}" />
+
+        <!-- Филтри -->
+        <WrapPanel DockPanel.Dock="Top" Style="{StaticResource ToolbarPanelStyle}">
+            <TextBox Width="220" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,4"
+                     ToolTip="Номер, външен номер или контрагент"
+                     b:FocusOnLoad.IsEnabled="True" b:SelectAllOnFocus.IsEnabled="True" AutomationProperties.Name="Търсене">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Enter" Command="{Binding SearchCommand}" />
+                </TextBox.InputBindings>
+            </TextBox>
+            <ComboBox Width="170" ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" DisplayMemberPath="Name"
+                      Margin="0,0,8,4" AutomationProperties.Name="Вид документ" />
+            <ComboBox Width="130" ItemsSource="{Binding Statuses}" SelectedItem="{Binding SelectedStatus}" DisplayMemberPath="Name"
+                      Margin="0,0,8,4" AutomationProperties.Name="Статус" />
+            <ComboBox Width="170" ItemsSource="{Binding Warehouses}" SelectedItem="{Binding SelectedWarehouse}" DisplayMemberPath="Name"
+                      Margin="0,0,8,4" AutomationProperties.Name="Склад" />
+            <TextBlock Text="от" VerticalAlignment="Center" Margin="0,0,4,4" />
+            <DatePicker Width="125" SelectedDate="{Binding FromDate}" Margin="0,0,8,4" AutomationProperties.Name="От дата" />
+            <TextBlock Text="до" VerticalAlignment="Center" Margin="0,0,4,4" />
+            <DatePicker Width="125" SelectedDate="{Binding ToDate}" Margin="0,0,8,4" AutomationProperties.Name="До дата" />
+            <Button Content="_Търси" Command="{Binding SearchCommand}" IsDefault="True" />
+            <Button Content="Изчисти филтрите" Command="{Binding ClearFiltersCommand}" />
+        </WrapPanel>
+
+        <!-- Команди -->
+        <WrapPanel DockPanel.Dock="Top" Style="{StaticResource ToolbarPanelStyle}">
+            <ComboBox Width="200" ItemsSource="{Binding NewTypes}" SelectedItem="{Binding NewDocumentType}" DisplayMemberPath="Name"
+                      Margin="0,0,8,0" AutomationProperties.Name="Вид на новия документ" ToolTip="Вид на новия документ" />
+            <Button Content="_Нов (Ins)" Command="{Binding NewCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
+            <Button Content="_Отвори (Enter)" Command="{Binding OpenCommand}" />
+            <Button Content="Обнови (F5)" Command="{Binding RefreshCommand}" />
+        </WrapPanel>
+
+        <!-- Страници -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="◀ Предишна" Command="{Binding PreviousPageCommand}" />
+                <Button Content="Следваща ▶" Command="{Binding NextPageCommand}" Margin="0" />
+            </StackPanel>
+            <TextBlock Text="{Binding PageInfo}" Style="{StaticResource LabelTextStyle}" />
+        </DockPanel>
+
+        <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="Документи">
+            <DataGrid.InputBindings>
+                <KeyBinding Key="Enter" Command="{Binding OpenCommand}" />
+                <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenCommand}" />
+            </DataGrid.InputBindings>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Номер" Binding="{Binding Number, TargetNullValue=(чернова)}" Width="130" />
+                <DataGridTextColumn Header="Вид" Binding="{Binding TypeName}" Width="150" />
+                <DataGridTextColumn Header="Дата" Binding="{Binding DocumentDate, Converter={StaticResource DateOnly}}" Width="90" />
+                <DataGridTextColumn Header="Статус" Binding="{Binding Status, Converter={StaticResource DisplayName}}" Width="100" />
+                <DataGridTextColumn Header="Склад" Binding="{Binding SourceWarehouse}" Width="*" />
+                <DataGridTextColumn Header="Към склад" Binding="{Binding TargetWarehouse}" Width="*" />
+                <DataGridTextColumn Header="Контрагент" Binding="{Binding Partner}" Width="1.5*" />
+                <DataGridTextColumn Header="Външен №" Binding="{Binding ExternalNumber}" Width="110" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

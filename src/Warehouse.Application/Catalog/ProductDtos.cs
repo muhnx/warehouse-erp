@@ -69,7 +69,7 @@ public sealed record ProductListItemDto(
     bool IsActive,
     long Version);
 
-public sealed record ProductUnitDto(long UnitId, string UnitCode, decimal Factor, bool IsDefaultForPurchase, bool IsDefaultForSale);
+public sealed record ProductUnitDto(long UnitId, string UnitCode, decimal Factor, bool IsDefaultForPurchase, bool IsDefaultForSale, long ProductUnitId);
 
 public sealed record ProductBarcodeDto(string Code, long? ProductUnitId, bool IsPrimary);
 

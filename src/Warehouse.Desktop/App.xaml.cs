@@ -16,7 +16,14 @@ using Warehouse.Application;
 using Warehouse.Application.Abstractions;
 using Warehouse.Desktop.Navigation;
 using Warehouse.Desktop.Services;
+using Warehouse.Application.Authentication;
 using Warehouse.Desktop.ViewModels;
+using Warehouse.Desktop.ViewModels.Catalog;
+using Warehouse.Desktop.ViewModels.Documents;
+using Warehouse.Desktop.ViewModels.Inventory;
+using Warehouse.Desktop.ViewModels.Partners;
+using Warehouse.Desktop.ViewModels.Security;
+using Warehouse.Desktop.ViewModels.Warehousing;
 using Warehouse.Desktop.Views;
 using Warehouse.Infrastructure;
 using Warehouse.Infrastructure.Storage;
@@ -51,6 +58,14 @@ public partial class App : System.Windows.Application
 
             await _host.Services.GetRequiredService<IThemeService>().LoadSavedThemeAsync().ConfigureAwait(true);
 
+            // Вход преди основния прозорец; без успешен вход приложението се затваря.
+            LoginViewModel login = _host.Services.GetRequiredService<LoginViewModel>();
+            if (!_host.Services.GetRequiredService<IWindowService>().ShowDialog(login))
+            {
+                Shutdown(0);
+                return;
+            }
+
             MainWindow window = _host.Services.GetRequiredService<MainWindow>();
             MainWindow = window;
             ShutdownMode = ShutdownMode.OnMainWindowClose;
@@ -67,9 +82,34 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        SignOut();
         _host?.Dispose();
         Log.CloseAndFlush();
         base.OnExit(e);
+    }
+
+    /// <summary>Записва изхода в журнала. Изчаква най-много 3 секунди, за да не забави затварянето.</summary>
+    private void SignOut()
+    {
+        if (_host?.Services.GetService<CurrentUserContext>() is not { UserId: not null })
+        {
+            return;
+        }
+
+        try
+        {
+            IAuthenticationService authentication = _host.Services.GetRequiredService<IAuthenticationService>();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            Task.Run(() => authentication.SignOutAsync(timeout.Token), timeout.Token).Wait(TimeSpan.FromSeconds(3));
+        }
+        catch (AggregateException ex)
+        {
+            _host.Services.GetService<ILoggerFactory>()?.CreateLogger("Shutdown").LogWarning(ex, "Изходът от системата не беше записан");
+        }
+        catch (OperationCanceledException ex)
+        {
+            _host.Services.GetService<ILoggerFactory>()?.CreateLogger("Shutdown").LogWarning(ex, "Изходът от системата не беше записан навреме");
+        }
     }
 
     private static IHost BuildHost(string[] args)
@@ -121,15 +161,43 @@ public partial class App : System.Windows.Application
         builder.Services.AddSingleton<IErrorHandler, ErrorHandler>();
         builder.Services.AddSingleton<IThemeService, ThemeService>();
         builder.Services.AddSingleton<INavigationService, NavigationService>();
+        builder.Services.AddSingleton<IWindowService, WindowService>();
+        builder.Services.AddSingleton<ViewModelServices>();
 
-        // Прозорци и ViewModel класове
+        // Основен прозорец и екрани от менюто
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();
         builder.Services.AddTransient<HomeViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
         builder.Services.AddTransient<HelpViewModel>();
+        builder.Services.AddTransient<ProductListViewModel>();
+        builder.Services.AddTransient<PartnerListViewModel>();
+        builder.Services.AddTransient<WarehouseListViewModel>();
+        builder.Services.AddTransient<DeliveriesViewModel>();
+        builder.Services.AddTransient<IssuesViewModel>();
+        builder.Services.AddTransient<TransfersViewModel>();
+        builder.Services.AddTransient<InventoryListViewModel>();
+
+        // Модални прозорци: създават се при всяко отваряне чрез Func<T>
+        AddDialog<LoginViewModel>(builder.Services);
+        AddDialog<ChangePasswordViewModel>(builder.Services);
+        AddDialog<ProductEditorViewModel>(builder.Services);
+        AddDialog<ProductPickerViewModel>(builder.Services);
+        AddDialog<PartnerEditorViewModel>(builder.Services);
+        AddDialog<WarehouseEditorViewModel>(builder.Services);
+        AddDialog<LocationEditorViewModel>(builder.Services);
+        AddDialog<DocumentEditorViewModel>(builder.Services);
+        AddDialog<InventoryCreateViewModel>(builder.Services);
+        AddDialog<InventoryEditorViewModel>(builder.Services);
 
         return builder.Build();
+    }
+
+    private static void AddDialog<TViewModel>(IServiceCollection services)
+        where TViewModel : class
+    {
+        services.AddTransient<TViewModel>();
+        services.AddTransient<Func<TViewModel>>(sp => () => sp.GetRequiredService<TViewModel>());
     }
 
     /// <summary>

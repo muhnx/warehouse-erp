@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -10,6 +11,9 @@ namespace Warehouse.Application.Inventory;
 public interface IInventoryService
 {
     Task<long> CreateAsync(InventoryCreateModel model, CancellationToken cancellationToken = default);
+
+    /// <summary>Инвентаризациите в разрешените складове, най-новите първи.</summary>
+    Task<IReadOnlyList<InventoryListItemDto>> SearchAsync(long? warehouseId, bool includeFinished, CancellationToken cancellationToken = default);
 
     Task<InventoryDto> GetAsync(long inventoryId, CancellationToken cancellationToken = default);
 

@@ -91,6 +91,29 @@ public sealed class StockDocumentLine : Entity
     /// <summary>Посока на корекцията (само за документ „Корекция на наличност“).</summary>
     public MovementDirection? Direction { get; private set; }
 
+    /// <summary>Нова стойност на количеството (например при повторно сканиране) с преизчисляване на основното количество и сумата.</summary>
+    internal void ChangeQuantity(decimal quantity, int baseUnitDecimalPlaces)
+    {
+        decimal rounded = DecimalPrecision.Quantity(Guard.Positive(quantity, "Количество"));
+        decimal baseQuantity = DecimalPrecision.Quantity(rounded * Factor, baseUnitDecimalPlaces);
+        if (baseQuantity <= 0)
+        {
+            throw new DomainException("Количеството в основна мерна единица след закръгляне е нула.");
+        }
+
+        if (SerialNumberId is not null || Serial is not null)
+        {
+            if (baseQuantity != 1)
+            {
+                throw new DomainException("Ред със сериен номер трябва да е с количество 1 в основна мерна единица.");
+            }
+        }
+
+        Quantity = rounded;
+        BaseQuantity = baseQuantity;
+        LineNetAmount = DecimalPrecision.Amount(Quantity * UnitPrice * (1 - (DiscountPercent / 100m)));
+    }
+
     /// <summary>Свързва реда с партида, създадена при приключването.</summary>
     public void AssignBatch(long batchId) => BatchId = Guard.Id(batchId, "Партида");
 

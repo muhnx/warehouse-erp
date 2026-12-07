@@ -1,0 +1,68 @@
+<UserControl x:Class="Warehouse.Desktop.Views.Catalog.ProductListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Catalog"
+             xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ProductListViewModel}">
+    <UserControl.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+        <KeyBinding Key="Insert" Command="{Binding NewCommand}" />
+        <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
+    </UserControl.InputBindings>
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" Style="{StaticResource PageTitleStyle}" />
+
+        <!-- Филтри -->
+        <WrapPanel DockPanel.Dock="Top" Style="{StaticResource ToolbarPanelStyle}">
+            <TextBox Width="280" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,0"
+                     ToolTip="Код, наименование, баркод, каталожен номер или производител"
+                     b:FocusOnLoad.IsEnabled="True" b:SelectAllOnFocus.IsEnabled="True" AutomationProperties.Name="Търсене">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Enter" Command="{Binding SearchCommand}" />
+                </TextBox.InputBindings>
+            </TextBox>
+            <ComboBox Width="220" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}" DisplayMemberPath="Name"
+                      Margin="0,0,8,0" AutomationProperties.Name="Категория" />
+            <CheckBox Content="_Включи неактивни" IsChecked="{Binding IncludeInactive}" />
+            <Button Content="_Търси" Command="{Binding SearchCommand}" IsDefault="True" />
+        </WrapPanel>
+
+        <!-- Команди -->
+        <WrapPanel DockPanel.Dock="Top" Style="{StaticResource ToolbarPanelStyle}">
+            <Button Content="_Нов (Ins)" Command="{Binding NewCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
+            <Button Content="_Отвори (Enter)" Command="{Binding EditCommand}" />
+            <Button Content="_Активност" Command="{Binding ToggleActiveCommand}" ToolTip="Активиране или деактивиране на избрания артикул" />
+            <Button Content="Обнови (F5)" Command="{Binding RefreshCommand}" />
+        </WrapPanel>
+
+        <!-- Страници -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="◀ Предишна" Command="{Binding PreviousPageCommand}" />
+                <Button Content="Следваща ▶" Command="{Binding NextPageCommand}" Margin="0" />
+            </StackPanel>
+            <TextBlock Text="{Binding PageInfo}" Style="{StaticResource LabelTextStyle}" />
+        </DockPanel>
+
+        <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="Артикули">
+            <DataGrid.InputBindings>
+                <KeyBinding Key="Enter" Command="{Binding EditCommand}" />
+                <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
+            </DataGrid.InputBindings>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Код" Binding="{Binding Code}" Width="110" />
+                <DataGridTextColumn Header="Наименование" Binding="{Binding Name}" Width="2*" />
+                <DataGridTextColumn Header="Категория" Binding="{Binding CategoryName}" Width="*" />
+                <DataGridTextColumn Header="М.ед." Binding="{Binding BaseUnitCode}" Width="60" />
+                <DataGridTextColumn Header="Баркод" Binding="{Binding PrimaryBarcode}" Width="130" />
+                <DataGridTextColumn Header="Производител" Binding="{Binding Manufacturer}" Width="*" />
+                <DataGridTextColumn Header="Покупна цена" Binding="{Binding PurchasePrice, StringFormat=N2, TargetNullValue=—}" Width="100" ElementStyle="{StaticResource NumberCellStyle}" />
+                <DataGridTextColumn Header="Продажна цена" Binding="{Binding SalePrice, StringFormat=N2, TargetNullValue=—}" Width="100" ElementStyle="{StaticResource NumberCellStyle}" />
+                <DataGridTextColumn Header="Активен" Binding="{Binding IsActive, Converter={StaticResource DisplayName}}" Width="70" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

@@ -2,7 +2,9 @@ using System;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Warehouse.Application.Audit;
+using Warehouse.Application.Authentication;
 using Warehouse.Application.Catalog;
+using Warehouse.Application.Dashboard;
 using Warehouse.Application.Documents;
 using Warehouse.Application.Inventory;
 using Warehouse.Application.Partners;
@@ -36,6 +38,8 @@ public static class DependencyInjection
         services.AddSingleton<IStockPostingService>(sp => sp.GetRequiredService<StockPostingService>());
         services.AddSingleton<IStockQueryService, StockQueryService>();
         services.AddSingleton<IInventoryService, InventoryService>();
+        services.AddSingleton<IAuthenticationService, AuthenticationService>();
+        services.AddSingleton<IDashboardService, DashboardService>();
 
         return services;
     }

@@ -27,9 +27,17 @@ public sealed class NavigationService : ObservableObject, INavigationService, ID
         private set => SetProperty(ref _currentViewModel, value);
     }
 
-    public async Task NavigateToAsync<TViewModel>()
-        where TViewModel : ViewModelBase
+    public Task NavigateToAsync<TViewModel>()
+        where TViewModel : ViewModelBase => NavigateToAsync(typeof(TViewModel));
+
+    public async Task NavigateToAsync(Type viewModelType)
     {
+        ArgumentNullException.ThrowIfNull(viewModelType);
+        if (!typeof(ViewModelBase).IsAssignableFrom(viewModelType))
+        {
+            throw new ArgumentException($"{viewModelType.Name} не е ViewModel на екран.", nameof(viewModelType));
+        }
+
         // Прекратява зареждането на предишния екран, ако още не е завършило.
         if (_loadCancellation is not null)
         {
@@ -40,7 +48,7 @@ public sealed class NavigationService : ObservableObject, INavigationService, ID
         _loadCancellation = new CancellationTokenSource();
         CancellationToken token = _loadCancellation.Token;
 
-        TViewModel viewModel = _services.GetRequiredService<TViewModel>();
+        var viewModel = (ViewModelBase)_services.GetRequiredService(viewModelType);
         CurrentViewModel = viewModel;
 
         if (viewModel is ILoadable loadable)

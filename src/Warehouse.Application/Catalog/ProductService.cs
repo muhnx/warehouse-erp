@@ -152,7 +152,7 @@ internal sealed class ProductService : IProductService
             HasMovements = hasMovements,
             BaseUnitDecimalPlaces = units[product.BaseUnitId].DecimalPlaces,
             Units = product.Units
-                .Select(u => new ProductUnitDto(u.UnitId, units[u.UnitId].Code, u.Factor, u.IsDefaultForPurchase, u.IsDefaultForSale))
+                .Select(u => new ProductUnitDto(u.UnitId, units[u.UnitId].Code, u.Factor, u.IsDefaultForPurchase, u.IsDefaultForSale, u.Id))
                 .ToList(),
             Barcodes = product.Barcodes.Select(b => new ProductBarcodeDto(b.Code, b.ProductUnitId, b.IsPrimary)).ToList(),
             CreatedAtUtc = product.CreatedAtUtc,
@@ -270,7 +270,7 @@ internal sealed class ProductService : IProductService
 
         context.PriceHistory.AddRange(history);
         await _audit.AddAsync(context, AuditActions.PriceChange, EntityType, Id(productId), before,
-            new { product.PurchasePrice, product.SalePrice }, reason, cancellationToken).ConfigureAwait(false);
+            new { product.PurchasePrice, product.SalePrice }, reason, cancellationToken: cancellationToken).ConfigureAwait(false);
         await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
     }
 

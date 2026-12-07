@@ -18,5 +18,9 @@ public interface IAuditWriter
         object? oldValues = null,
         object? newValues = null,
         string? reason = null,
+        AuditActor? actor = null,
         CancellationToken cancellationToken = default);
 }
+
+/// <summary>Изпълнител, различен от текущия потребител (например при вход, преди сесията да е отворена).</summary>
+public sealed record AuditActor(long? UserId, string UserName);

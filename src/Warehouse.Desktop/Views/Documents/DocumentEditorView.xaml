@@ -1,0 +1,275 @@
+<UserControl x:Class="Warehouse.Desktop.Views.Documents.DocumentEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Documents"
+             xmlns:p="clr-namespace:Warehouse.Desktop.Presentation"
+             xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:DocumentEditorViewModel}">
+    <UserControl.Resources>
+        <p:BindingProxy x:Key="Proxy" Data="{Binding}" />
+    </UserControl.Resources>
+    <UserControl.InputBindings>
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveHeaderCommand}" />
+        <KeyBinding Key="F2" Command="{Binding PickProductCommand}" />
+        <KeyBinding Key="F9" Command="{Binding PostDocumentCommand}" />
+    </UserControl.InputBindings>
+    <DockPanel>
+        <!-- Статус и действия по жизнения цикъл -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="_Потвърди" Command="{Binding ConfirmDocumentCommand}"
+                        Visibility="{Binding CanConfirmDocument, Converter={StaticResource BoolToVisibility}}"
+                        ToolTip="Присвоява номер; документът остава редактируем след връщане за корекция" />
+                <Button Content="При_ключи (F9)" Command="{Binding PostDocumentCommand}" Style="{StaticResource PrimaryButtonStyle}"
+                        Visibility="{Binding CanPostDocument, Converter={StaticResource BoolToVisibility}}"
+                        ToolTip="Променя наличността. След това поправка е възможна само чрез сторно." />
+                <Button Content="Върни за _корекция" Command="{Binding ReturnToDraftCommand}"
+                        Visibility="{Binding CanReturnToDraft, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="_Анулирай" Command="{Binding CancelDocumentCommand}"
+                        Visibility="{Binding CanCancelDocument, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="_Сторнирай" Command="{Binding ReverseDocumentCommand}"
+                        Visibility="{Binding CanReverseDocument, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="_Изтрий черновата" Command="{Binding DeleteDraftCommand}"
+                        Visibility="{Binding CanDeleteDraft, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="За_твори" Command="{Binding CancelCommand}" IsCancel="True" Margin="0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Статус: " Style="{StaticResource LabelTextStyle}" />
+                <TextBlock Text="{Binding Status, Converter={StaticResource DisplayName}}" FontWeight="SemiBold" Margin="0,0,12,0" />
+                <TextBlock Text="{Binding StatusDetails}" Style="{StaticResource HintTextStyle}" TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+        </DockPanel>
+
+        <!-- Заглавна част -->
+        <GroupBox DockPanel.Dock="Top" Header="Заглавна част">
+            <Grid IsEnabled="{Binding IsHeaderEditable}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="16" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Label Grid.Row="0" Grid.Column="0" Content="_Дата *:" Target="{Binding ElementName=DateBox}" />
+                <DatePicker x:Name="DateBox" Grid.Row="0" Grid.Column="1" SelectedDate="{Binding DocumentDate}" Margin="0,2,0,6" />
+
+                <Label Grid.Row="0" Grid.Column="3" Content="{Binding SourceWarehouseLabel}" Target="{Binding ElementName=SourceBox}"
+                       Visibility="{Binding ShowSourceWarehouse, Converter={StaticResource BoolToVisibility}}" />
+                <ComboBox x:Name="SourceBox" Grid.Row="0" Grid.Column="4" ItemsSource="{Binding SourceWarehouses}" SelectedItem="{Binding SelectedSourceWarehouse}"
+                          DisplayMemberPath="Name" Margin="0,2,0,6"
+                          Visibility="{Binding ShowSourceWarehouse, Converter={StaticResource BoolToVisibility}}" />
+
+                <Label Grid.Row="0" Grid.Column="6" Content="Склад _получател:" Target="{Binding ElementName=TargetBox}"
+                       Visibility="{Binding ShowTargetWarehouse, Converter={StaticResource BoolToVisibility}}" />
+                <ComboBox x:Name="TargetBox" Grid.Row="0" Grid.Column="7" ItemsSource="{Binding TargetWarehouses}" SelectedItem="{Binding SelectedTargetWarehouse}"
+                          DisplayMemberPath="Name" Margin="0,2,0,6"
+                          Visibility="{Binding ShowTargetWarehouse, Converter={StaticResource BoolToVisibility}}" />
+
+                <Label Grid.Row="1" Grid.Column="0" Content="{Binding PartnerLabel}" Target="{Binding ElementName=PartnerBox}"
+                       Visibility="{Binding ShowPartner, Converter={StaticResource BoolToVisibility}}" />
+                <ComboBox x:Name="PartnerBox" Grid.Row="1" Grid.Column="1" ItemsSource="{Binding Partners}" SelectedItem="{Binding SelectedPartner}"
+                          DisplayMemberPath="Name" IsTextSearchEnabled="True" Margin="0,2,0,6"
+                          Visibility="{Binding ShowPartner, Converter={StaticResource BoolToVisibility}}" />
+
+                <Label Grid.Row="1" Grid.Column="3" Content="_Външен №:" Target="{Binding ElementName=ExternalBox}" />
+                <TextBox x:Name="ExternalBox" Grid.Row="1" Grid.Column="4" Text="{Binding ExternalNumber}" MaxLength="50" Margin="0,2,0,6"
+                         ToolTip="Номер на фактура, товарителница или друг документ на контрагента" />
+
+                <Label Grid.Row="1" Grid.Column="6" Content="{Binding ReferenceLabel}"
+                       Visibility="{Binding ShowReference, Converter={StaticResource BoolToVisibility}}" />
+                <TextBox Grid.Row="1" Grid.Column="7" Text="{Binding ReferenceNumber}" MaxLength="30" Margin="0,2,0,6"
+                         Visibility="{Binding ShowReference, Converter={StaticResource BoolToVisibility}}" />
+
+                <Label Grid.Row="2" Grid.Column="0" Content="{Binding NotesLabel}" Target="{Binding ElementName=NotesBox}" />
+                <TextBox x:Name="NotesBox" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="6" Text="{Binding Notes}" MaxLength="1000" Margin="0,2,0,6" />
+                <Button Grid.Row="2" Grid.Column="7" Content="Запиши _заглавието (Ctrl+S)" Command="{Binding SaveHeaderCommand}" HorizontalAlignment="Right" Margin="0,2,0,6" />
+            </Grid>
+        </GroupBox>
+
+        <!-- Въвеждане на ред: баркод скенер, избор на артикул и детайли -->
+        <GroupBox DockPanel.Dock="Top" Header="Нов ред" Visibility="{Binding IsDraft, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel IsEnabled="{Binding CanEdit}">
+                <DockPanel Margin="0,0,0,6">
+                    <Label DockPanel.Dock="Left" Content="_Баркод:" Target="{Binding ElementName=ScanBox}" />
+                    <TextBox x:Name="ScanBox" DockPanel.Dock="Left" Width="220" Text="{Binding ScanText, UpdateSourceTrigger=PropertyChanged}"
+                             b:FocusOnLoad.IsEnabled="True" b:SelectAllOnFocus.IsEnabled="True" AutomationProperties.Name="Баркод"
+                             ToolTip="Сканирайте баркод: нов артикул добавя ред, повторно сканиране увеличава количеството">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding ScanCommand}" />
+                        </TextBox.InputBindings>
+                    </TextBox>
+                    <Button DockPanel.Dock="Left" Content="Артикул... (F2)" Command="{Binding PickProductCommand}" Margin="8,0,8,0" />
+                    <TextBlock Text="{Binding ScanMessage}" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+
+                <StackPanel Visibility="{Binding HasLineProduct, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="{Binding LineProductText}" FontWeight="SemiBold" Margin="4,0,0,4" />
+                    <WrapPanel>
+                        <StackPanel Margin="0,0,8,4">
+                            <TextBlock Text="Количество *" Style="{StaticResource FormLabelStyle}" />
+                            <TextBox Width="90" Text="{Binding LineQuantity, StringFormat=0.####, UpdateSourceTrigger=PropertyChanged}"
+                                     b:SelectAllOnFocus.IsEnabled="True" AutomationProperties.Name="Количество" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,4">
+                            <TextBlock Text="М. единица" Style="{StaticResource FormLabelStyle}" />
+                            <ComboBox Width="130" ItemsSource="{Binding LineUnits}" SelectedItem="{Binding LineUnit}" DisplayMemberPath="Name" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,4" Visibility="{Binding ShowDirection, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Посока" Style="{StaticResource FormLabelStyle}" />
+                            <ComboBox Width="170" ItemsSource="{Binding Directions}" SelectedItem="{Binding LineDirection}" DisplayMemberPath="Name" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,4" Visibility="{Binding ShowLinePrice, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Ед. цена" Style="{StaticResource FormLabelStyle}" />
+                            <TextBox Width="90" Text="{Binding LinePrice, StringFormat=0.####, TargetNullValue=''}" b:SelectAllOnFocus.IsEnabled="True"
+                                     ToolTip="Празно – цената от картона на артикула" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,4" Visibility="{Binding ShowLinePrice, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Отстъпка %" Style="{StaticResource FormLabelStyle}" />
+                            <TextBox Width="70" Text="{Binding LineDiscount, StringFormat=0.##, UpdateSourceTrigger=PropertyChanged}" b:SelectAllOnFocus.IsEnabled="True" />
+                        </StackPanel>
+
+                        <!-- Нова стока: партида, срок, сериен номер се въвеждат -->
+                        <StackPanel Margin="0,0,8,4">
+                            <StackPanel.Visibility>
+                                <MultiBinding Converter="{StaticResource AllTrueToVisibility}">
+                                    <Binding Path="EntersNewStock" />
+                                    <Binding Path="LineTracksBatches" />
+                                </MultiBinding>
+                            </StackPanel.Visibility>
+                            <TextBlock Text="Партида *" Style="{StaticResource FormLabelStyle}" />
+                            <TextBox Width="120" Text="{Binding LineBatchNumber}" MaxLength="50" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,4">
+                            <StackPanel.Visibility>
+                                <MultiBinding Converter="{StaticResource AllTrueToVisibility}">
+                                    <Binding Path="EntersNewStock" />
+                                    <Binding Path="LineTracksExpiry" />
+                                </MultiBinding>
+                            </StackPanel.Visibility>
+                            <TextBlock Text="Срок на годност *" Style="{StaticResource FormLabelStyle}" />
+                            <DatePicker Width="125" SelectedDate="{Binding LineExpiry}" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,4">
+                            <StackPanel.Visibility>
+                                <MultiBinding Converter="{StaticResource AllTrueToVisibility}">
+                                    <Binding Path="EntersNewStock" />
+                                    <Binding Path="LineTracksSerials" />
+                                </MultiBinding>
+                            </StackPanel.Visibility>
+                            <TextBlock Text="Сериен номер *" Style="{StaticResource FormLabelStyle}" />
+                            <TextBox Width="150" Text="{Binding LineSerial}" MaxLength="100" />
+                        </StackPanel>
+
+                        <!-- Съществуваща стока: избор на партида и сериен номер -->
+                        <StackPanel Margin="0,0,8,4">
+                            <StackPanel.Visibility>
+                                <MultiBinding Converter="{StaticResource AllTrueToVisibility}">
+                                    <Binding Path="TakesExistingStock" />
+                                    <Binding Path="LineTracksBatches" />
+                                </MultiBinding>
+                            </StackPanel.Visibility>
+                            <TextBlock Text="Партида" Style="{StaticResource FormLabelStyle}" />
+                            <ComboBox Width="230" ItemsSource="{Binding LineBatches}" SelectedItem="{Binding LineBatch}" DisplayMemberPath="Name" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,4">
+                            <StackPanel.Visibility>
+                                <MultiBinding Converter="{StaticResource AllTrueToVisibility}">
+                                    <Binding Path="TakesExistingStock" />
+                                    <Binding Path="LineTracksSerials" />
+                                </MultiBinding>
+                            </StackPanel.Visibility>
+                            <TextBlock Text="Сериен номер *" Style="{StaticResource FormLabelStyle}" />
+                            <ComboBox Width="170" ItemsSource="{Binding LineSerials}" SelectedItem="{Binding LineSerialChoice}" DisplayMemberPath="Name" />
+                        </StackPanel>
+
+                        <StackPanel Margin="0,0,8,4" Visibility="{Binding ShowSourceLocation, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="От място" Style="{StaticResource FormLabelStyle}" />
+                            <ComboBox Width="150" ItemsSource="{Binding SourceLocations}" SelectedItem="{Binding LineSourceLocation}" DisplayMemberPath="Name" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,4" Visibility="{Binding ShowTargetLocation, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Към място" Style="{StaticResource FormLabelStyle}" />
+                            <ComboBox Width="150" ItemsSource="{Binding TargetLocations}" SelectedItem="{Binding LineTargetLocation}" DisplayMemberPath="Name" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,4" Visibility="{Binding ShowStockStatus, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Статус на стоката" Style="{StaticResource FormLabelStyle}" />
+                            <ComboBox Width="140" ItemsSource="{Binding StockStatuses}" SelectedItem="{Binding LineStockStatus}" DisplayMemberPath="Name" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,4" Visibility="{Binding ShowTargetStatus, Converter={StaticResource BoolToVisibility}}">
+                            <TextBlock Text="Нов статус" Style="{StaticResource FormLabelStyle}" />
+                            <ComboBox Width="140" ItemsSource="{Binding TargetStatuses}" SelectedItem="{Binding LineTargetStatus}" DisplayMemberPath="Name" />
+                        </StackPanel>
+                        <StackPanel Margin="0,0,8,4">
+                            <TextBlock Text="Бележка" Style="{StaticResource FormLabelStyle}" />
+                            <TextBox Width="160" Text="{Binding LineNote}" MaxLength="500" />
+                        </StackPanel>
+                        <Button Content="_Добави ред" Command="{Binding AddLineCommand}" Style="{StaticResource PrimaryButtonStyle}" VerticalAlignment="Bottom" Margin="0,0,8,4" />
+                        <Button Content="Предложи (FEFO/FIFO)" Command="{Binding SuggestAllocationCommand}" VerticalAlignment="Bottom" Margin="0,0,8,4"
+                                Visibility="{Binding TakesExistingStock, Converter={StaticResource BoolToVisibility}}" />
+                    </WrapPanel>
+                    <TextBlock Text="{Binding StockHint}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" Margin="4,0,0,0"
+                               Visibility="{Binding StockHint, Converter={StaticResource NullToVisibility}}" />
+                </StackPanel>
+            </StackPanel>
+        </GroupBox>
+
+        <!-- Действия с избрания ред -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,6,0,4">
+            <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Visibility="{Binding AreLinesEditable, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Количество на избрания ред:" Style="{StaticResource LabelTextStyle}" Margin="0,0,6,0" />
+                <TextBox Width="90" Text="{Binding EditQuantity, StringFormat=0.####, UpdateSourceTrigger=PropertyChanged}" b:SelectAllOnFocus.IsEnabled="True"
+                         AutomationProperties.Name="Количество на избрания ред">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding ChangeQuantityCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+                <Button Content="_Промени" Command="{Binding ChangeQuantityCommand}" Margin="8,0,8,0" />
+                <Button Content="Изтрий _реда (Del)" Command="{Binding RemoveLineCommand}" />
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" HorizontalAlignment="Right"
+                        Visibility="{Binding CanSeePrices, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Стойност без ДДС:" Style="{StaticResource LabelTextStyle}" Margin="0,0,6,0" />
+                <TextBlock Text="{Binding TotalNetAmount, StringFormat=N2, TargetNullValue=—}" FontWeight="SemiBold" />
+            </StackPanel>
+        </DockPanel>
+
+        <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" AutomationProperties.Name="Редове на документа">
+            <DataGrid.InputBindings>
+                <KeyBinding Key="Delete" Command="{Binding RemoveLineCommand}" />
+            </DataGrid.InputBindings>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="№" Binding="{Binding LineNo}" Width="40" />
+                <DataGridTextColumn Header="Код" Binding="{Binding ProductCode}" Width="100" />
+                <DataGridTextColumn Header="Артикул" Binding="{Binding ProductName}" Width="2*" />
+                <DataGridTextColumn Header="Кол." Binding="{Binding Quantity, StringFormat=0.####}" Width="70" ElementStyle="{StaticResource NumberCellStyle}" />
+                <DataGridTextColumn Header="М.ед." Binding="{Binding UnitCode}" Width="55" />
+                <DataGridTextColumn Header="Осн. кол." Binding="{Binding BaseQuantity, StringFormat=0.####}" Width="75" ElementStyle="{StaticResource NumberCellStyle}" />
+                <DataGridTextColumn Header="Ед. цена" Binding="{Binding UnitPrice, StringFormat=N2, TargetNullValue=—}" Width="80" ElementStyle="{StaticResource NumberCellStyle}"
+                                    Visibility="{Binding Data.CanSeePrices, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibility}}" />
+                <DataGridTextColumn Header="Отст. %" Binding="{Binding DiscountPercent, StringFormat=0.##}" Width="60" ElementStyle="{StaticResource NumberCellStyle}"
+                                    Visibility="{Binding Data.CanSeePrices, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibility}}" />
+                <DataGridTextColumn Header="Стойност" Binding="{Binding LineNetAmount, StringFormat=N2, TargetNullValue=—}" Width="90" ElementStyle="{StaticResource NumberCellStyle}"
+                                    Visibility="{Binding Data.CanSeePrices, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibility}}" />
+                <DataGridTextColumn Header="Партида" Binding="{Binding BatchNumber}" Width="90" />
+                <DataGridTextColumn Header="Срок" Binding="{Binding ExpiryDate, Converter={StaticResource DateOnly}}" Width="85" />
+                <DataGridTextColumn Header="Сериен №" Binding="{Binding Serial}" Width="100" />
+                <DataGridTextColumn Header="От място" Binding="{Binding SourceLocation}" Width="85" />
+                <DataGridTextColumn Header="Към място" Binding="{Binding TargetLocation}" Width="85" />
+                <DataGridTextColumn Header="Посока" Binding="{Binding Direction, Converter={StaticResource DisplayName}}" Width="70"
+                                    Visibility="{Binding Data.ShowDirection, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibility}}" />
+                <DataGridTextColumn Header="Бележка" Binding="{Binding Note}" Width="*" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

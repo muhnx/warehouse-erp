@@ -1,0 +1,235 @@
+<UserControl x:Class="Warehouse.Desktop.Views.Catalog.ProductEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Catalog"
+             xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ProductEditorViewModel}">
+    <UserControl.InputBindings>
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
+    </UserControl.InputBindings>
+    <DockPanel>
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="_Запис (Ctrl+S)" Command="{Binding SaveCommand}" IsEnabled="{Binding CanEdit}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
+                <Button Content="За_твори" Command="{Binding CancelCommand}" IsCancel="True" Margin="0" />
+            </StackPanel>
+            <TextBlock Style="{StaticResource HintTextStyle}" VerticalAlignment="Center"
+                       Text="Неактивен артикул – не може да се добавя в нови документи." Foreground="{DynamicResource WarningBrush}"
+                       Visibility="{Binding IsActive, Converter={StaticResource InverseBoolToVisibility}}" />
+        </DockPanel>
+
+        <TabControl>
+            <!-- Основни данни -->
+            <TabItem Header="_Основни данни">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <Grid Margin="12" IsEnabled="{Binding CanEdit}">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="24" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Label Grid.Row="0" Grid.Column="0" Content="_Код *:" Target="{Binding ElementName=CodeBox}" />
+                        <TextBox x:Name="CodeBox" Grid.Row="0" Grid.Column="1" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" MaxLength="50"
+                                 b:FocusOnLoad.IsEnabled="True" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="0" Grid.Column="3" Content="_Категория:" Target="{Binding ElementName=CategoryBox}" />
+                        <ComboBox x:Name="CategoryBox" Grid.Row="0" Grid.Column="4" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                                  DisplayMemberPath="Name" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="1" Grid.Column="0" Content="_Наименование *:" Target="{Binding ElementName=NameBox}" />
+                        <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="2" Grid.Column="0" Content="Кра_тко наименование:" Target="{Binding ElementName=ShortNameBox}" />
+                        <TextBox x:Name="ShortNameBox" Grid.Row="2" Grid.Column="1" Text="{Binding ShortName, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="2" Grid.Column="3" Content="Основна _м. ед. *:" Target="{Binding ElementName=UnitBox}" />
+                        <ComboBox x:Name="UnitBox" Grid.Row="2" Grid.Column="4" ItemsSource="{Binding AllUnits}" SelectedItem="{Binding SelectedBaseUnit}"
+                                  DisplayMemberPath="Name" IsEnabled="{Binding CanChangeTracking}" Margin="0,4,0,14"
+                                  ToolTip="Не може да се променя след първото складово движение" />
+
+                        <Label Grid.Row="3" Grid.Column="0" Content="Каталожен номер:" />
+                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding CatalogNumber}" MaxLength="100" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="3" Grid.Column="3" Content="Производител:" />
+                        <TextBox Grid.Row="3" Grid.Column="4" Text="{Binding Manufacturer}" MaxLength="150" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="4" Grid.Column="0" Content="Доставчик по подразбиране:" />
+                        <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Suppliers}" SelectedItem="{Binding SelectedSupplier}" DisplayMemberPath="Name" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="4" Grid.Column="3" Content="Данъчна група:" />
+                        <ComboBox Grid.Row="4" Grid.Column="4" ItemsSource="{Binding TaxGroups}" SelectedItem="{Binding SelectedTaxGroup}" DisplayMemberPath="Name" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="5" Grid.Column="0" Content="Мин. количество:" />
+                        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding MinQuantity, StringFormat=0.####}" b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="5" Grid.Column="3" Content="Макс. количество:" />
+                        <TextBox Grid.Row="5" Grid.Column="4" Text="{Binding MaxQuantity, StringFormat=0.####, TargetNullValue=''}" b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="6" Grid.Column="0" Content="Точка за презареждане:" />
+                        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding ReorderPoint, StringFormat=0.####}" b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="6" Grid.Column="3" Content="Снимка:" />
+                        <DockPanel Grid.Row="6" Grid.Column="4" Margin="0,4,0,14">
+                            <Button DockPanel.Dock="Right" Content="Избор…" Command="{Binding PickImageCommand}" Margin="8,0,0,0" MinWidth="70" />
+                            <TextBox Text="{Binding ImagePath}" />
+                        </DockPanel>
+
+                        <StackPanel Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="5" Orientation="Horizontal" Margin="0,4,0,8" IsEnabled="{Binding CanChangeTracking}">
+                            <CheckBox Content="Проследяване по _партиди" IsChecked="{Binding TracksBatches}" />
+                            <CheckBox Content="По _серийни номера" IsChecked="{Binding TracksSerialNumbers}" />
+                            <CheckBox Content="Със _срок на годност" IsChecked="{Binding TracksExpiry}" ToolTip="Изисква проследяване по партиди" />
+                        </StackPanel>
+
+                        <DockPanel Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="5">
+                            <Image DockPanel.Dock="Right" Source="{Binding ImagePath, TargetNullValue={x:Null}}" MaxWidth="160" MaxHeight="120" Margin="16,0,0,0" Stretch="Uniform" />
+                            <StackPanel>
+                                <Label Content="Описание:" />
+                                <TextBox Text="{Binding Description}" Height="70" TextWrapping="Wrap" AcceptsReturn="True" MaxLength="2000"
+                                         VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" />
+                            </StackPanel>
+                        </DockPanel>
+                    </Grid>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- Цени -->
+            <TabItem Header="_Цени">
+                <StackPanel Margin="12" MaxWidth="520" HorizontalAlignment="Left" IsEnabled="{Binding CanEdit}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="160" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Label Grid.Row="0" Content="Покупна цена (без ДДС):" />
+                        <TextBox Grid.Row="0" Grid.Column="1" Text="{Binding PurchasePrice, StringFormat=0.00##}" IsEnabled="{Binding CanSeePurchasePrice}"
+                                 b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,14" />
+                        <Label Grid.Row="1" Content="Продажна цена (без ДДС):" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding SalePrice, StringFormat=0.00##}" IsEnabled="{Binding CanSeeSalePrice}"
+                                 b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,14" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource HintTextStyle}" Text="При нов артикул цените се записват с бутона „Запис“. При съществуващ – с „Промени цените“; старите стойности остават в ценовата история." />
+                    <StackPanel Visibility="{Binding IsExisting, Converter={StaticResource BoolToVisibility}}" Margin="0,8,0,0">
+                        <Label Content="Причина за промяната:" />
+                        <TextBox Text="{Binding PriceChangeReason}" MaxLength="500" />
+                        <Button Content="Промени _цените" Command="{Binding ChangePricesCommand}" HorizontalAlignment="Left" Margin="0,12,0,0" />
+                    </StackPanel>
+                </StackPanel>
+            </TabItem>
+
+            <!-- Мерни единици -->
+            <TabItem Header="_Мерни единици" IsEnabled="{Binding IsExisting}">
+                <DockPanel Margin="12">
+                    <WrapPanel DockPanel.Dock="Top" Style="{StaticResource ToolbarPanelStyle}" IsEnabled="{Binding CanEdit}">
+                        <ComboBox Width="160" ItemsSource="{Binding AllUnits}" SelectedItem="{Binding NewUnit}" DisplayMemberPath="Name" Margin="0,0,8,0"
+                                  AutomationProperties.Name="Допълнителна мерна единица" />
+                        <TextBlock Text="= основни × " Style="{StaticResource FormLabelStyle}" Margin="0,0,4,0" />
+                        <TextBox Width="90" Text="{Binding NewUnitFactor, StringFormat=0.######}" b:SelectAllOnFocus.IsEnabled="True" Margin="0,0,8,0"
+                                 ToolTip="Колко основни мерни единици съдържа една допълнителна" />
+                        <CheckBox Content="за покупка" IsChecked="{Binding NewUnitDefaultForPurchase}" />
+                        <CheckBox Content="за продажба" IsChecked="{Binding NewUnitDefaultForSale}" />
+                        <Button Content="_Добави" Command="{Binding AddUnitCommand}" />
+                    </WrapPanel>
+                    <DataGrid ItemsSource="{Binding ProductUnits}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Мерна единица" Binding="{Binding UnitCode}" Width="*" />
+                            <DataGridTextColumn Header="Коефициент" Binding="{Binding Factor, StringFormat=0.######}" Width="110" ElementStyle="{StaticResource NumberCellStyle}" />
+                            <DataGridTextColumn Header="По подразб. за покупка" Binding="{Binding IsDefaultForPurchase, Converter={StaticResource DisplayName}}" Width="160" />
+                            <DataGridTextColumn Header="По подразб. за продажба" Binding="{Binding IsDefaultForSale, Converter={StaticResource DisplayName}}" Width="160" />
+                            <DataGridTemplateColumn Width="100">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Button Content="Премахни" Padding="6,1" MinWidth="0"
+                                                Command="{Binding DataContext.RemoveUnitCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- Баркодове -->
+            <TabItem Header="_Баркодове" IsEnabled="{Binding IsExisting}">
+                <DockPanel Margin="12">
+                    <WrapPanel DockPanel.Dock="Top" Style="{StaticResource ToolbarPanelStyle}" IsEnabled="{Binding CanManageBarcodes}">
+                        <TextBox Width="200" Text="{Binding NewBarcode, UpdateSourceTrigger=PropertyChanged}" MaxLength="50" Margin="0,0,8,0"
+                                 ToolTip="Сканирайте или въведете баркода" AutomationProperties.Name="Нов баркод">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Enter" Command="{Binding AddBarcodeCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                        <ComboBox Width="170" ItemsSource="{Binding BarcodeUnits}" SelectedItem="{Binding NewBarcodeUnit}" DisplayMemberPath="Name" Margin="0,0,8,0" />
+                        <CheckBox Content="Основен" IsChecked="{Binding NewBarcodeIsPrimary}" />
+                        <Button Content="_Добави" Command="{Binding AddBarcodeCommand}" />
+                    </WrapPanel>
+                    <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource HintTextStyle}"
+                               Text="Баркодът е уникален за цялата система. Баркод на допълнителна мерна единица (например кашон) при сканиране добавя съответния брой основни единици." />
+                    <DataGrid ItemsSource="{Binding Barcodes}">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Баркод" Binding="{Binding Code}" Width="*" />
+                            <DataGridTextColumn Header="Мерна единица" Binding="{Binding UnitName}" Width="*" />
+                            <DataGridTextColumn Header="Основен" Binding="{Binding IsPrimary, Converter={StaticResource DisplayName}}" Width="80" />
+                            <DataGridTemplateColumn Width="210">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Button Content="Основен" Padding="6,1" MinWidth="0"
+                                                    Command="{Binding DataContext.SetPrimaryBarcodeCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                            <Button Content="Премахни" Padding="6,1" MinWidth="0"
+                                                    Command="{Binding DataContext.RemoveBarcodeCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}" CommandParameter="{Binding}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </DockPanel>
+            </TabItem>
+
+            <!-- Информация -->
+            <TabItem Header="_Информация" IsEnabled="{Binding IsExisting}">
+                <Grid Margin="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Text="Създаден:" Style="{StaticResource LabelTextStyle}" />
+                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding CreatedAtUtc, Converter={StaticResource UtcToLocal}}" Style="{StaticResource ValueTextStyle}" />
+                    <TextBlock Grid.Row="1" Text="Последна промяна:" Style="{StaticResource LabelTextStyle}" />
+                    <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding ModifiedAtUtc, Converter={StaticResource UtcToLocal}}" Style="{StaticResource ValueTextStyle}" />
+                    <TextBlock Grid.Row="2" Text="Има складови движения:" Style="{StaticResource LabelTextStyle}" />
+                    <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding HasMovements, Converter={StaticResource DisplayName}}" Style="{StaticResource ValueTextStyle}" />
+                    <TextBlock Grid.Row="3" Text="Активен:" Style="{StaticResource LabelTextStyle}" />
+                    <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding IsActive, Converter={StaticResource DisplayName}}" Style="{StaticResource ValueTextStyle}" />
+                </Grid>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

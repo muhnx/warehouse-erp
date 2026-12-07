@@ -6,25 +6,27 @@
              xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:SettingsViewModel}">
-    <StackPanel MaxWidth="700" HorizontalAlignment="Left">
-        <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleStyle}" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel MaxWidth="700" HorizontalAlignment="Left">
+            <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleStyle}" />
 
-        <Border Style="{StaticResource CardStyle}">
-            <StackPanel>
-                <TextBlock Text="Външен вид" Style="{StaticResource SectionTitleStyle}" />
-                <StackPanel Orientation="Horizontal">
-                    <Label Content="_Тема:" Target="{Binding ElementName=ThemeComboBox}"
-                           Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
-                    <ComboBox x:Name="ThemeComboBox"
-                              Width="200"
-                              ItemsSource="{Binding ThemeOptions}"
-                              SelectedItem="{Binding SelectedTheme, Mode=TwoWay}"
-                              DisplayMemberPath="DisplayName" />
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Външен вид" Style="{StaticResource SectionTitleStyle}" />
+                    <StackPanel Orientation="Horizontal">
+                        <Label Content="_Тема:" Target="{Binding ElementName=ThemeComboBox}"
+                               Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                        <ComboBox x:Name="ThemeComboBox"
+                                  Width="200"
+                                  ItemsSource="{Binding ThemeOptions}"
+                                  SelectedItem="{Binding SelectedTheme, Mode=TwoWay}"
+                                  DisplayMemberPath="DisplayName" />
+                    </StackPanel>
                 </StackPanel>
-            </StackPanel>
-        </Border>
+            </Border>
 
-        <Button Content="_Запис" Command="{Binding SaveCommand}" IsDefault="True"
-                Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" />
-    </StackPanel>
+            <Button Content="_Запис" Command="{Binding SaveCommand}" IsDefault="True"
+                    Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" />
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

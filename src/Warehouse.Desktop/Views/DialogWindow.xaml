@@ -1,0 +1,21 @@
+<Window x:Class="Warehouse.Desktop.Views.DialogWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="{Binding Title}"
+        MinWidth="420" MinHeight="260"
+        WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False"
+        ResizeMode="CanResizeWithGrip"
+        Background="{DynamicResource WindowBackgroundBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        FontFamily="Segoe UI" FontSize="13">
+    <!-- Общ модален прозорец: съдържанието се избира по типа на ViewModel чрез DataTemplate от ViewTemplates.xaml. -->
+    <Window.InputBindings>
+        <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
+    </Window.InputBindings>
+    <Grid>
+        <ContentControl Content="{Binding}" Focusable="False" Margin="20" />
+        <ContentControl ContentTemplate="{StaticResource BusyOverlayTemplate}" Focusable="False"
+                        Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
+    </Grid>
+</Window>

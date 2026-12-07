@@ -13,6 +13,18 @@ public sealed class MessageBoxDialogService : IDialogService
     public void ShowError(string message, string title = "Грешка") =>
         Show(message, title, MessageBoxImage.Error);
 
+    public string? OpenFile(string title, string filter)
+    {
+        var dialog = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = title,
+            Filter = filter,
+            CheckFileExists = true,
+            Multiselect = false,
+        };
+        return dialog.ShowDialog(GetOwner()) == true ? dialog.FileName : null;
+    }
+
     public bool Confirm(string message, string title = "Потвърждение")
     {
         Window? owner = GetOwner();
@@ -37,7 +49,20 @@ public sealed class MessageBoxDialogService : IDialogService
 
     private static Window? GetOwner()
     {
-        Window? main = System.Windows.Application.Current?.MainWindow;
-        return main is { IsVisible: true } ? main : null;
+        System.Windows.Application? application = System.Windows.Application.Current;
+        if (application is null)
+        {
+            return null;
+        }
+
+        foreach (Window window in application.Windows)
+        {
+            if (window.IsActive && window.IsVisible)
+            {
+                return window;
+            }
+        }
+
+        return application.MainWindow is { IsVisible: true } main ? main : null;
     }
 }

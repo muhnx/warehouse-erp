@@ -6,56 +6,58 @@
              xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:HelpViewModel}">
-    <StackPanel MaxWidth="900" HorizontalAlignment="Left">
-        <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleStyle}" />
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+        <StackPanel MaxWidth="900" HorizontalAlignment="Left">
+            <TextBlock Text="{Binding Title}" Style="{StaticResource PageTitleStyle}" />
 
-        <Border Style="{StaticResource CardStyle}">
-            <StackPanel>
-                <TextBlock Text="Клавишни комбинации" Style="{StaticResource SectionTitleStyle}" />
-                <ItemsControl ItemsSource="{Binding Shortcuts}" Focusable="False">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type vm:ShortcutInfo}">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="220" />
-                                    <ColumnDefinition Width="*" />
-                                </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="{Binding Keys}" FontWeight="SemiBold" Style="{StaticResource ValueTextStyle}" />
-                                <TextBlock Grid.Column="1" Text="{Binding Description}" Style="{StaticResource ValueTextStyle}" />
-                            </Grid>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </StackPanel>
-        </Border>
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Клавишни комбинации" Style="{StaticResource SectionTitleStyle}" />
+                    <ItemsControl ItemsSource="{Binding Shortcuts}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type vm:ShortcutInfo}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="220" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Grid.Column="0" Text="{Binding Keys}" FontWeight="SemiBold" Style="{StaticResource ValueTextStyle}" />
+                                    <TextBlock Grid.Column="1" Text="{Binding Description}" Style="{StaticResource ValueTextStyle}" />
+                                </Grid>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+            </Border>
 
-        <Border Style="{StaticResource CardStyle}">
-            <StackPanel>
-                <TextBlock Text="Папки на приложението" Style="{StaticResource SectionTitleStyle}" />
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="Версия:" Style="{StaticResource LabelTextStyle}" />
-                    <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ApplicationVersion}" Style="{StaticResource ValueTextStyle}" />
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="Данни:" Style="{StaticResource LabelTextStyle}" />
-                    <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding DataFolder, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
-                             Background="Transparent" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="Архиви:" Style="{StaticResource LabelTextStyle}" />
-                    <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding BackupsFolder, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
-                             Background="Transparent" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
-                    <TextBlock Grid.Row="3" Grid.Column="0" Text="Дневник (логове):" Style="{StaticResource LabelTextStyle}" />
-                    <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding LogsFolder, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
-                             Background="Transparent" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
-                </Grid>
-            </StackPanel>
-        </Border>
-    </StackPanel>
+            <Border Style="{StaticResource CardStyle}">
+                <StackPanel>
+                    <TextBlock Text="Папки на приложението" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Версия:" Style="{StaticResource LabelTextStyle}" />
+                        <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ApplicationVersion}" Style="{StaticResource ValueTextStyle}" />
+                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Данни:" Style="{StaticResource LabelTextStyle}" />
+                        <TextBox Grid.Row="1" Grid.Column="1" Text="{Binding DataFolder, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
+                                 Background="Transparent" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Архиви:" Style="{StaticResource LabelTextStyle}" />
+                        <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding BackupsFolder, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
+                                 Background="Transparent" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
+                        <TextBlock Grid.Row="3" Grid.Column="0" Text="Дневник (логове):" Style="{StaticResource LabelTextStyle}" />
+                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding LogsFolder, Mode=OneWay}" IsReadOnly="True" BorderThickness="0"
+                                 Background="Transparent" Foreground="{DynamicResource TextBrush}" VerticalAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

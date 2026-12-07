@@ -135,6 +135,14 @@ public sealed class StockDocument : AuditableEntity
         return line;
     }
 
+    public void ChangeLineQuantity(int lineNo, decimal quantity, int baseUnitDecimalPlaces)
+    {
+        EnsureDraft();
+        StockDocumentLine line = _lines.FirstOrDefault(l => l.LineNo == lineNo)
+            ?? throw new DomainException($"Ред {lineNo} не съществува.");
+        line.ChangeQuantity(quantity, baseUnitDecimalPlaces);
+    }
+
     public void RemoveLine(int lineNo)
     {
         EnsureDraft();

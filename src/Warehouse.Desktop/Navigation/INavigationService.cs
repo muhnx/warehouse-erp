@@ -14,4 +14,7 @@ public interface INavigationService : INotifyPropertyChanged
 
     Task NavigateToAsync<TViewModel>()
         where TViewModel : ViewModelBase;
+
+    /// <summary>Навигация по тип, когато типът е известен едва по време на изпълнение (например от менюто).</summary>
+    Task NavigateToAsync(System.Type viewModelType);
 }
