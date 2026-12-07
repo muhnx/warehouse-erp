@@ -1,0 +1,258 @@
+using System;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Serilog;
+using Serilog.Events;
+using Warehouse.Application;
+using Warehouse.Application.Abstractions;
+using Warehouse.Desktop.Navigation;
+using Warehouse.Desktop.Services;
+using Warehouse.Desktop.ViewModels;
+using Warehouse.Desktop.Views;
+using Warehouse.Infrastructure;
+using Warehouse.Infrastructure.Storage;
+using ILogger = Microsoft.Extensions.Logging.ILogger;
+
+namespace Warehouse.Desktop;
+
+/// <summary>
+/// Composition root: изгражда Generic Host, DI контейнера, логването и показва основния прозорец.
+/// </summary>
+public partial class App : System.Windows.Application
+{
+    private IHost? _host;
+
+    protected override async void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        SetBulgarianCulture();
+        RegisterGlobalExceptionHandlers();
+
+        try
+        {
+            _host = BuildHost(e.Args);
+            await _host.StartAsync().ConfigureAwait(true);
+
+            if (!await InitializeDatabaseAsync(_host.Services).ConfigureAwait(true))
+            {
+                Shutdown(0);
+                return;
+            }
+
+            await _host.Services.GetRequiredService<IThemeService>().LoadSavedThemeAsync().ConfigureAwait(true);
+
+            MainWindow window = _host.Services.GetRequiredService<MainWindow>();
+            MainWindow = window;
+            ShutdownMode = ShutdownMode.OnMainWindowClose;
+            window.Show();
+
+            await _host.Services.GetRequiredService<MainViewModel>().InitializeAsync().ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            ReportStartupFailure(ex);
+            Shutdown(1);
+        }
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _host?.Dispose();
+        Log.CloseAndFlush();
+        base.OnExit(e);
+    }
+
+    private static IHost BuildHost(string[] args)
+    {
+        HostApplicationBuilder builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
+        {
+            Args = args,
+            ApplicationName = "WarehouseErp",
+            ContentRootPath = AppContext.BaseDirectory,
+        });
+
+        ConfigurationManager configuration = builder.Configuration;
+
+        builder.Services.AddSerilog((services, logger) =>
+        {
+            AppPaths paths = services.GetRequiredService<AppPaths>();
+            Directory.CreateDirectory(paths.LogsFolder);
+
+            LogEventLevel minimumLevel = Enum.TryParse(configuration["Serilog:MinimumLevel"], ignoreCase: true, out LogEventLevel parsed)
+                ? parsed
+                : LogEventLevel.Information;
+            int retainedFiles = int.TryParse(configuration["Serilog:RetainedFileCountLimit"], NumberStyles.Integer, CultureInfo.InvariantCulture, out int count)
+                ? count
+                : 30;
+
+            logger
+                .MinimumLevel.Is(minimumLevel)
+                .MinimumLevel.Override("Microsoft", LogEventLevel.Warning)
+                .MinimumLevel.Override("Microsoft.EntityFrameworkCore.Database.Command", LogEventLevel.Warning)
+                .Enrich.FromLogContext()
+                .Enrich.WithProperty("MachineName", Environment.MachineName)
+                .WriteTo.File(
+                    path: Path.Combine(paths.LogsFolder, "warehouse-.log"),
+                    outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {SourceContext}: {Message:lj} {Properties:j}{NewLine}{Exception}",
+                    formatProvider: CultureInfo.InvariantCulture,
+                    rollingInterval: RollingInterval.Day,
+                    retainedFileCountLimit: retainedFiles,
+                    shared: true,
+                    encoding: Encoding.UTF8);
+        });
+
+        builder.Services.AddApplication();
+        builder.Services.AddInfrastructure(configuration);
+
+        // Услуги на потребителския интерфейс
+        builder.Services.AddSingleton<CurrentUserContext>();
+        builder.Services.AddSingleton<ICurrentUserContext>(sp => sp.GetRequiredService<CurrentUserContext>());
+        builder.Services.AddSingleton<IDialogService, MessageBoxDialogService>();
+        builder.Services.AddSingleton<IErrorHandler, ErrorHandler>();
+        builder.Services.AddSingleton<IThemeService, ThemeService>();
+        builder.Services.AddSingleton<INavigationService, NavigationService>();
+
+        // Прозорци и ViewModel класове
+        builder.Services.AddSingleton<MainViewModel>();
+        builder.Services.AddSingleton<MainWindow>();
+        builder.Services.AddTransient<HomeViewModel>();
+        builder.Services.AddTransient<SettingsViewModel>();
+        builder.Services.AddTransient<HelpViewModel>();
+
+        return builder.Build();
+    }
+
+    /// <summary>
+    /// Създава базата при първо стартиране. Неприложени миграции към съществуваща база
+    /// се прилагат само след изрично потвърждение и защитен архив.
+    /// </summary>
+    private static async Task<bool> InitializeDatabaseAsync(IServiceProvider services)
+    {
+        IDatabaseInitializer initializer = services.GetRequiredService<IDatabaseInitializer>();
+        IDialogService dialogs = services.GetRequiredService<IDialogService>();
+
+        DatabaseInitializationResult result = await initializer.InitializeAsync(CancellationToken.None).ConfigureAwait(true);
+        if (result.Status != DatabaseInitializationStatus.PendingMigrations)
+        {
+            return true;
+        }
+
+        bool confirmed = dialogs.Confirm(
+            $"Базата данни изисква обновяване ({result.PendingMigrationCount} промени в структурата).\n\n" +
+            "Преди обновяването ще бъде създаден защитен архив. Всички други работни места трябва да са затворени.\n\n" +
+            "Да продължа ли?",
+            "Обновяване на базата данни");
+
+        if (!confirmed)
+        {
+            dialogs.ShowWarning("Приложението не може да работи с необновена база данни и ще бъде затворено.");
+            return false;
+        }
+
+        string backupPath = await initializer.ApplyPendingMigrationsAsync(CancellationToken.None).ConfigureAwait(true);
+        dialogs.ShowInformation($"Базата данни е обновена успешно.\n\nЗащитен архив: {backupPath}");
+        return true;
+    }
+
+    private static void SetBulgarianCulture()
+    {
+        var culture = CultureInfo.GetCultureInfo("bg-BG");
+        CultureInfo.DefaultThreadCurrentCulture = culture;
+        CultureInfo.DefaultThreadCurrentUICulture = culture;
+        Thread.CurrentThread.CurrentCulture = culture;
+        Thread.CurrentThread.CurrentUICulture = culture;
+        FrameworkElement.LanguageProperty.OverrideMetadata(
+            typeof(FrameworkElement),
+            new FrameworkPropertyMetadata(System.Windows.Markup.XmlLanguage.GetLanguage(culture.IetfLanguageTag)));
+    }
+
+    private void RegisterGlobalExceptionHandlers()
+    {
+        DispatcherUnhandledException += OnDispatcherUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
+        AppDomain.CurrentDomain.UnhandledException += OnDomainUnhandledException;
+    }
+
+    private void OnDispatcherUnhandledException(object sender, DispatcherUnhandledExceptionEventArgs e)
+    {
+        IErrorHandler? handler = _host?.Services.GetService<IErrorHandler>();
+        if (handler is null)
+        {
+            ReportStartupFailure(e.Exception);
+            return;
+        }
+
+        handler.Handle(e.Exception, "Работа с приложението");
+        e.Handled = true;
+    }
+
+    private void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+    {
+        ILogger? logger = _host?.Services.GetService<ILoggerFactory>()?.CreateLogger("UnobservedTask");
+        logger?.LogError(e.Exception, "Необработена грешка във фонова задача");
+        e.SetObserved();
+    }
+
+    private void OnDomainUnhandledException(object sender, UnhandledExceptionEventArgs e)
+    {
+        ILogger? logger = _host?.Services.GetService<ILoggerFactory>()?.CreateLogger("Application");
+        if (e.ExceptionObject is Exception exception)
+        {
+            logger?.LogCritical(exception, "Фатална грешка. Приложението ще бъде затворено: {IsTerminating}", e.IsTerminating);
+        }
+
+        Log.CloseAndFlush();
+    }
+
+    /// <summary>
+    /// Грешка преди логването да е готово: записва се в резервен файл и се показва кратко съобщение.
+    /// </summary>
+    private void ReportStartupFailure(Exception exception)
+    {
+        ILogger? logger = _host?.Services.GetService<ILoggerFactory>()?.CreateLogger("Startup");
+        string? fallbackFile = null;
+
+        if (logger is not null)
+        {
+            logger.LogCritical(exception, "Грешка при стартиране");
+        }
+        else
+        {
+            try
+            {
+                string folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "WarehouseErp");
+                Directory.CreateDirectory(folder);
+                fallbackFile = Path.Combine(folder, "startup-error.log");
+                File.AppendAllText(fallbackFile, $"{DateTimeOffset.Now:O}{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}", Encoding.UTF8);
+            }
+            catch (IOException)
+            {
+                fallbackFile = null;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                fallbackFile = null;
+            }
+        }
+
+        string details = fallbackFile is null
+            ? "Подробностите са записани в дневника на приложението."
+            : $"Подробностите са записани във файла:\n{fallbackFile}";
+
+        MessageBox.Show(
+            $"Приложението не може да стартира.\n\n{details}",
+            "Грешка при стартиране",
+            MessageBoxButton.OK,
+            MessageBoxImage.Error);
+    }
+}

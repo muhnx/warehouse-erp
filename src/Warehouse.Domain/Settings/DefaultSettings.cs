@@ -1,0 +1,19 @@
+using System.Collections.Generic;
+
+namespace Warehouse.Domain.Settings;
+
+/// <summary>Стандартни стойности на настройките, създавани при първо стартиране.</summary>
+public static class DefaultSettings
+{
+    public static IReadOnlyDictionary<string, string> Values { get; } = new Dictionary<string, string>
+    {
+        [SettingKeys.UiTheme] = "Light",
+        [SettingKeys.BaseCurrency] = "EUR",
+        [SettingKeys.ValuationMethod] = "WeightedAverage",
+        [SettingKeys.AllowNegativeStock] = "false",
+        [SettingKeys.BackupKeepCount] = "20",
+        [SettingKeys.BackupOnExit] = "true",
+        [SettingKeys.LoginMaxFailedAttempts] = "5",
+        [SettingKeys.LoginLockoutMinutes] = "15",
+    };
+}

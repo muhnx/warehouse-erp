@@ -1,0 +1,17 @@
+<Project>
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <Deterministic>true</Deterministic>
+    <!-- Позволява компилиране на WPF проекта и под Linux/macOS (CI). Стартиране е възможно само под Windows. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <Company>WarehouseErp</Company>
+    <Product>Складова информационна система</Product>
+    <Version>0.2.0</Version>
+    <NeutralLanguage>bg-BG</NeutralLanguage>
+  </PropertyGroup>
+</Project>
