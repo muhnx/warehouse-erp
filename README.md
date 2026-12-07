@@ -4,7 +4,7 @@
 Технологии: C#, .NET 10, WPF, MVVM (CommunityToolkit.Mvvm), Entity Framework Core 10, SQLite, xUnit v3,
 Microsoft.Extensions.DependencyInjection / Logging / Configuration, Serilog (файлов дневник).
 
-Проектният документ (Етап 1) описва изискванията, архитектурата, модела на базата и бизнес правилата.
+Проектният документ [docs/stage-1-analysis-and-design.md](docs/stage-1-analysis-and-design.md) (Етап 1) описва изискванията, архитектурата, модела на базата и бизнес правилата.
 
 ## Текущо състояние: Етап 2 – решение и базова инфраструктура
 
