@@ -12,6 +12,7 @@ using Warehouse.Desktop.Services;
 using Warehouse.Desktop.ViewModels.Catalog;
 using Warehouse.Desktop.ViewModels.Documents;
 using Warehouse.Desktop.ViewModels.Inventory;
+using Warehouse.Desktop.ViewModels.Reports;
 using Warehouse.Desktop.ViewModels.Partners;
 using Warehouse.Desktop.ViewModels.Security;
 using Warehouse.Desktop.ViewModels.Warehousing;
@@ -60,7 +61,7 @@ public sealed partial class MainViewModel : ObservableObject
                 Code(Resources.Issues, Operations.View), Code(Resources.Reservations, Operations.View), Code(Resources.Corrections, Operations.View)),
             new(7, "Трансфери", typeof(TransfersViewModel), null, Code(Resources.Transfers, Operations.View)),
             new(8, "Инвентаризации", typeof(InventoryListViewModel), null, Code(Resources.Inventory, Operations.View)),
-            new(9, "Справки", null, PlannedFor(6)),
+            new(9, "Справки", typeof(ReportsViewModel), null, Code(Resources.Reports, Operations.View)),
             new(10, "Потребители", null, PlannedFor(7)),
             new(11, "Журнал", null, PlannedFor(7)),
             new(12, "Настройки", typeof(SettingsViewModel)),

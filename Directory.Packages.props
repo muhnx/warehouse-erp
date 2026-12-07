@@ -16,6 +16,12 @@
     <PackageVersion Include="Serilog.Sinks.File" Version="8.0.0" />
     <!-- MVVM -->
     <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <PackageVersion Include="CsvHelper" Version="33.1.0" />
+    <PackageVersion Include="ClosedXML" Version="0.105.1" />
+    <!-- 6.2.x е последната версия с лиценз MIT; от 6.5 библиотеката е под AGPL-3.0. -->
+    <PackageVersion Include="PDFsharp-MigraDoc" Version="6.2.4" />
+    <!-- PDFsharp зависи от уязвимата версия 8.0.1; изрично се използва поправената версия. -->
+    <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!-- Тестове -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />

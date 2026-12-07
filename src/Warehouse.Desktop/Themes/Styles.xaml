@@ -282,4 +282,35 @@
             </StackPanel>
         </Border>
     </DataTemplate>
+
+    <!-- Групиране в списъците: заглавие на групата с брой редове. -->
+    <GroupStyle x:Key="ListGroupStyle">
+        <GroupStyle.HeaderTemplate>
+            <DataTemplate>
+                <Border Background="{DynamicResource GridHeaderBrush}" Padding="6,3">
+                    <TextBlock FontWeight="SemiBold" Foreground="{DynamicResource TextBrush}">
+                        <Run Text="{Binding Name, Converter={StaticResource DisplayName}, Mode=OneWay}" />
+                        <Run Text="{Binding ItemCount, StringFormat=' ({0})', Mode=OneWay}" />
+                    </TextBlock>
+                </Border>
+            </DataTemplate>
+        </GroupStyle.HeaderTemplate>
+    </GroupStyle>
+
+    <!-- Редове на справка: заглавие на група, междинна и обща сума се открояват. -->
+    <Style x:Key="ReportRowStyle" TargetType="DataGridRow">
+        <Style.Triggers>
+            <DataTrigger Binding="{Binding Kind}" Value="GroupHeader">
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Background" Value="{DynamicResource GridHeaderBrush}" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Kind}" Value="Subtotal">
+                <Setter Property="FontWeight" Value="SemiBold" />
+            </DataTrigger>
+            <DataTrigger Binding="{Binding Kind}" Value="Total">
+                <Setter Property="FontWeight" Value="Bold" />
+                <Setter Property="Background" Value="{DynamicResource GridHeaderBrush}" />
+            </DataTrigger>
+        </Style.Triggers>
+    </Style>
 </ResourceDictionary>

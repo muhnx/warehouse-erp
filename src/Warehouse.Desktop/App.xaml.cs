@@ -21,6 +21,9 @@ using Warehouse.Desktop.ViewModels;
 using Warehouse.Desktop.ViewModels.Catalog;
 using Warehouse.Desktop.ViewModels.Documents;
 using Warehouse.Desktop.ViewModels.Inventory;
+using Warehouse.Desktop.ViewModels.Import;
+using Warehouse.Desktop.ViewModels.Labels;
+using Warehouse.Desktop.ViewModels.Reports;
 using Warehouse.Desktop.ViewModels.Partners;
 using Warehouse.Desktop.ViewModels.Security;
 using Warehouse.Desktop.ViewModels.Warehousing;
@@ -162,6 +165,8 @@ public partial class App : System.Windows.Application
         builder.Services.AddSingleton<IThemeService, ThemeService>();
         builder.Services.AddSingleton<INavigationService, NavigationService>();
         builder.Services.AddSingleton<IWindowService, WindowService>();
+        builder.Services.AddSingleton<IReportPrinter, ReportPrinter>();
+        builder.Services.AddSingleton<ILabelPrinter, LabelPrinter>();
         builder.Services.AddSingleton<ViewModelServices>();
 
         // Основен прозорец и екрани от менюто
@@ -177,6 +182,7 @@ public partial class App : System.Windows.Application
         builder.Services.AddTransient<IssuesViewModel>();
         builder.Services.AddTransient<TransfersViewModel>();
         builder.Services.AddTransient<InventoryListViewModel>();
+        builder.Services.AddTransient<ReportsViewModel>();
 
         // Модални прозорци: създават се при всяко отваряне чрез Func<T>
         AddDialog<LoginViewModel>(builder.Services);
@@ -189,6 +195,8 @@ public partial class App : System.Windows.Application
         AddDialog<DocumentEditorViewModel>(builder.Services);
         AddDialog<InventoryCreateViewModel>(builder.Services);
         AddDialog<InventoryEditorViewModel>(builder.Services);
+        AddDialog<ImportViewModel>(builder.Services);
+        AddDialog<LabelPrintViewModel>(builder.Services);
 
         return builder.Build();
     }

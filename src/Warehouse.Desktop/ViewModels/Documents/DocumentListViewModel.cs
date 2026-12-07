@@ -5,6 +5,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
+using Warehouse.Application.Reports;
 using Warehouse.Application.Common;
 using Warehouse.Application.Documents;
 using Warehouse.Application.Warehousing;
@@ -142,6 +143,65 @@ public abstract partial class DocumentListViewModel : PagedListViewModel<Documen
             },
             page,
             cancellationToken);
+
+    protected override IEnumerable<ListColumn> CreateColumns() => new[]
+    {
+        ListColumn.For<DocumentListItemDto>("number", "Номер", ReportColumnKind.Text, d => d.Number ?? "(чернова)"),
+        ListColumn.For<DocumentListItemDto>("type", "Вид", ReportColumnKind.Text, d => d.TypeName, nameof(DocumentListItemDto.TypeName)),
+        ListColumn.For<DocumentListItemDto>("date", "Дата", ReportColumnKind.Date, d => d.DocumentDate, nameof(DocumentListItemDto.DocumentDate)),
+        ListColumn.For<DocumentListItemDto>("status", "Статус", ReportColumnKind.Text, d => DisplayNames.Of(d.Status), nameof(DocumentListItemDto.Status)),
+        ListColumn.For<DocumentListItemDto>("source", "Склад", ReportColumnKind.Text, d => d.SourceWarehouse, nameof(DocumentListItemDto.SourceWarehouse)),
+        ListColumn.For<DocumentListItemDto>("target", "Към склад", ReportColumnKind.Text, d => d.TargetWarehouse, nameof(DocumentListItemDto.TargetWarehouse)),
+        ListColumn.For<DocumentListItemDto>("partner", "Контрагент", ReportColumnKind.Text, d => d.Partner, nameof(DocumentListItemDto.Partner)),
+        ListColumn.For<DocumentListItemDto>("external", "Външен №", ReportColumnKind.Text, d => d.ExternalNumber),
+    };
+
+    protected override void CaptureFilter(IDictionary<string, string?> values)
+    {
+        values["type"] = FilterValues.From(SelectedType?.Value);
+        values["status"] = FilterValues.From(SelectedStatus?.Value);
+        values["warehouse"] = FilterValues.From(SelectedWarehouse?.Value);
+        values["from"] = FilterValues.From(FromDate);
+        values["to"] = FilterValues.From(ToDate);
+    }
+
+    protected override void RestoreFilter(IReadOnlyDictionary<string, string?> values)
+    {
+        DocumentType? type = FilterValues.Enum<DocumentType>(values, "type");
+        DocumentStatus? status = FilterValues.Enum<DocumentStatus>(values, "status");
+        long? warehouse = FilterValues.Id(values, "warehouse");
+        SelectedType = Types.FirstOrDefault(t => t.Value == type) ?? Types.FirstOrDefault();
+        SelectedStatus = Statuses.FirstOrDefault(s => s.Value == status) ?? Statuses[0];
+        SelectedWarehouse = Warehouses.FirstOrDefault(w => w.Value == warehouse) ?? Warehouses.FirstOrDefault();
+        FromDate = FilterValues.Date(values, "from");
+        ToDate = FilterValues.Date(values, "to");
+    }
+
+    protected override string DescribeFilter()
+    {
+        var parts = new List<string> { base.DescribeFilter() };
+        if (SelectedType?.Value is not null)
+        {
+            parts.Add("Вид: " + SelectedType.Name);
+        }
+
+        if (SelectedStatus?.Value is not null)
+        {
+            parts.Add("Статус: " + SelectedStatus.Name);
+        }
+
+        if (SelectedWarehouse?.Value is not null)
+        {
+            parts.Add("Склад: " + SelectedWarehouse.Name);
+        }
+
+        if (FromDate is not null || ToDate is not null)
+        {
+            parts.Add(string.Format(System.Globalization.CultureInfo.CurrentCulture, "Период: {0:dd.MM.yyyy} – {1:dd.MM.yyyy}", FromDate, ToDate));
+        }
+
+        return string.Join("; ", parts.Where(p => p.Length > 0));
+    }
 
     protected override long KeyOf(DocumentListItemDto item) => item.Id;
 

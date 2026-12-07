@@ -22,4 +22,5 @@ public static class AuditActions
     public const string LoginFailed = "Неуспешен вход";
     public const string Logout = "Изход";
     public const string PasswordChange = "Смяна на парола";
+    public const string Import = "Импорт";
 }

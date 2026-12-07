@@ -5,11 +5,13 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Documents"
              xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             xmlns:controls="clr-namespace:Warehouse.Desktop.Views.Controls"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:DeliveriesViewModel}">
     <!-- Общ изглед за „Доставки“, „Изписвания“ и „Трансфери“; различават се само по ViewModel-а. -->
     <UserControl.InputBindings>
         <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+        <KeyBinding Key="P" Modifiers="Control" Command="{Binding PrintCommand}" />
         <KeyBinding Key="Insert" Command="{Binding NewCommand}" />
         <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
     </UserControl.InputBindings>
@@ -48,6 +50,9 @@
             <Button Content="Обнови (F5)" Command="{Binding RefreshCommand}" />
         </WrapPanel>
 
+        <!-- Филтри, колони, групиране, експорт и печат -->
+        <controls:ListToolsBar DockPanel.Dock="Top" Margin="0,0,0,8" />
+
         <!-- Страници -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -57,20 +62,20 @@
             <TextBlock Text="{Binding PageInfo}" Style="{StaticResource LabelTextStyle}" />
         </DockPanel>
 
-        <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="Документи">
+        <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" b:GridColumn.Columns="{Binding Columns}" b:GridColumn.GroupBy="{Binding GroupByPath}" AutomationProperties.Name="Документи">
             <DataGrid.InputBindings>
                 <KeyBinding Key="Enter" Command="{Binding OpenCommand}" />
                 <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenCommand}" />
             </DataGrid.InputBindings>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Номер" Binding="{Binding Number, TargetNullValue=(чернова)}" Width="130" />
-                <DataGridTextColumn Header="Вид" Binding="{Binding TypeName}" Width="150" />
-                <DataGridTextColumn Header="Дата" Binding="{Binding DocumentDate, Converter={StaticResource DateOnly}}" Width="90" />
-                <DataGridTextColumn Header="Статус" Binding="{Binding Status, Converter={StaticResource DisplayName}}" Width="100" />
-                <DataGridTextColumn Header="Склад" Binding="{Binding SourceWarehouse}" Width="*" />
-                <DataGridTextColumn Header="Към склад" Binding="{Binding TargetWarehouse}" Width="*" />
-                <DataGridTextColumn Header="Контрагент" Binding="{Binding Partner}" Width="1.5*" />
-                <DataGridTextColumn Header="Външен №" Binding="{Binding ExternalNumber}" Width="110" />
+                <DataGridTextColumn b:GridColumn.Key="number" Header="Номер" Binding="{Binding Number, TargetNullValue=(чернова)}" Width="130" />
+                <DataGridTextColumn b:GridColumn.Key="type" Header="Вид" Binding="{Binding TypeName}" Width="150" />
+                <DataGridTextColumn b:GridColumn.Key="date" Header="Дата" Binding="{Binding DocumentDate, Converter={StaticResource DateOnly}}" Width="90" />
+                <DataGridTextColumn b:GridColumn.Key="status" Header="Статус" Binding="{Binding Status, Converter={StaticResource DisplayName}}" Width="100" />
+                <DataGridTextColumn b:GridColumn.Key="source" Header="Склад" Binding="{Binding SourceWarehouse}" Width="*" />
+                <DataGridTextColumn b:GridColumn.Key="target" Header="Към склад" Binding="{Binding TargetWarehouse}" Width="*" />
+                <DataGridTextColumn b:GridColumn.Key="partner" Header="Контрагент" Binding="{Binding Partner}" Width="1.5*" />
+                <DataGridTextColumn b:GridColumn.Key="external" Header="Външен №" Binding="{Binding ExternalNumber}" Width="110" />
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>

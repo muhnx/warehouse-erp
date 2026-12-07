@@ -25,6 +25,19 @@ public sealed class MessageBoxDialogService : IDialogService
         return dialog.ShowDialog(GetOwner()) == true ? dialog.FileName : null;
     }
 
+    public string? SaveFile(string title, string filter, string defaultFileName)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = title,
+            Filter = filter,
+            FileName = defaultFileName,
+            OverwritePrompt = true,
+            AddExtension = true,
+        };
+        return dialog.ShowDialog(GetOwner()) == true ? dialog.FileName : null;
+    }
+
     public bool Confirm(string message, string title = "Потвърждение")
     {
         Window? owner = GetOwner();

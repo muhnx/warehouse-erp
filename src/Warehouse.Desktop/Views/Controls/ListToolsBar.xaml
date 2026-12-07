@@ -1,0 +1,45 @@
+<UserControl x:Class="Warehouse.Desktop.Views.Controls.ListToolsBar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:rep="clr-namespace:Warehouse.Application.Reports;assembly=Warehouse.Application">
+    <!--
+        Общи инструменти за списъците (DataContext е ViewModel на списъка, наследник на PagedListViewModel):
+        запазени филтри, групиране, избор на колони, експорт и печат на целия резултат.
+    -->
+    <WrapPanel>
+        <TextBlock Text="Филтър:" VerticalAlignment="Center" Margin="0,0,4,4" />
+        <ComboBox Width="170" ItemsSource="{Binding SavedFilters}" SelectedItem="{Binding SelectedSavedFilter}" DisplayMemberPath="Name"
+                  Margin="0,0,4,4" AutomationProperties.Name="Запазени филтри" ToolTip="Прилага запазен филтър" />
+        <Button Content="Запази филтъра" Command="{Binding SaveFilterCommand}" Margin="0,0,4,4" ToolTip="Запазва текущите стойности на филтрите под име" />
+        <Button Content="Изтрий" Command="{Binding DeleteSavedFilterCommand}" Margin="0,0,16,4" />
+
+        <TextBlock Text="Групиране:" VerticalAlignment="Center" Margin="0,0,4,4" />
+        <ComboBox Width="150" ItemsSource="{Binding GroupOptions}" SelectedItem="{Binding SelectedGroup}" DisplayMemberPath="Name"
+                  Margin="0,0,8,4" AutomationProperties.Name="Групиране" />
+
+        <ToggleButton x:Name="ColumnsToggle" Content="Колони ▾" Margin="0,0,16,4" ToolTip="Избор на видимите колони" />
+        <Popup PlacementTarget="{Binding ElementName=ColumnsToggle}" Placement="Bottom" StaysOpen="False"
+               IsOpen="{Binding IsChecked, ElementName=ColumnsToggle}">
+            <Border Background="{DynamicResource PanelBackgroundBrush}" BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" Padding="10">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Columns}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <CheckBox Content="{Binding Header}" IsChecked="{Binding IsVisible}" IsEnabled="{Binding IsAllowed}" Margin="0,2" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Button Content="По подразбиране" Command="{Binding ResetColumnsCommand}" Margin="0,8,0,0" />
+                </StackPanel>
+            </Border>
+        </Popup>
+
+        <StackPanel Orientation="Horizontal" Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="Експорт:" VerticalAlignment="Center" Margin="0,0,4,4" />
+            <Button Content="CSV" Command="{Binding ExportCommand}" CommandParameter="{x:Static rep:ExportFormat.Csv}" Margin="0,0,4,4" />
+            <Button Content="Excel" Command="{Binding ExportCommand}" CommandParameter="{x:Static rep:ExportFormat.Excel}" Margin="0,0,4,4" />
+            <Button Content="PDF" Command="{Binding ExportCommand}" CommandParameter="{x:Static rep:ExportFormat.Pdf}" Margin="0,0,8,4" />
+        </StackPanel>
+        <Button Content="Печат (Ctrl+P)" Command="{Binding PrintCommand}" Margin="0,0,0,4" />
+    </WrapPanel>
+</UserControl>

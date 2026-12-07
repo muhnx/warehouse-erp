@@ -1,3 +1,5 @@
+using Warehouse.Application.Reports;
+using Warehouse.Infrastructure.Export;
 using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -44,6 +46,8 @@ public static class DependencyInjection
 
         services.AddSingleton<IWarehouseDbContextFactory, WarehouseDbContextFactory>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
+        services.AddSingleton<IReportExporter, ReportExporter>();
+        services.AddSingleton<Warehouse.Application.Import.ITabularFileReader, Import.TabularFileReader>();
 
         return services;
     }

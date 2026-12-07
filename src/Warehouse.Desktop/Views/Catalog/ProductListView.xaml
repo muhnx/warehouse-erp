@@ -5,10 +5,12 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Catalog"
              xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             xmlns:controls="clr-namespace:Warehouse.Desktop.Views.Controls"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:ProductListViewModel}">
     <UserControl.InputBindings>
         <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+        <KeyBinding Key="P" Modifiers="Control" Command="{Binding PrintCommand}" />
         <KeyBinding Key="Insert" Command="{Binding NewCommand}" />
         <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
     </UserControl.InputBindings>
@@ -36,7 +38,13 @@
             <Button Content="_Отвори (Enter)" Command="{Binding EditCommand}" />
             <Button Content="_Активност" Command="{Binding ToggleActiveCommand}" ToolTip="Активиране или деактивиране на избрания артикул" />
             <Button Content="Обнови (F5)" Command="{Binding RefreshCommand}" />
+            <Button Content="_Етикети..." Command="{Binding PrintLabelsCommand}" ToolTip="Печат на етикети с баркод за избрания артикул" />
+            <Button Content="_Импорт..." Command="{Binding ImportCommand}" ToolTip="Импорт от CSV или Excel"
+                    Visibility="{Binding CanImport, Converter={StaticResource BoolToVisibility}}" />
         </WrapPanel>
+
+        <!-- Филтри, колони, групиране, експорт и печат -->
+        <controls:ListToolsBar DockPanel.Dock="Top" Margin="0,0,0,8" />
 
         <!-- Страници -->
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
@@ -47,21 +55,21 @@
             <TextBlock Text="{Binding PageInfo}" Style="{StaticResource LabelTextStyle}" />
         </DockPanel>
 
-        <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="Артикули">
+        <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" b:GridColumn.Columns="{Binding Columns}" b:GridColumn.GroupBy="{Binding GroupByPath}" AutomationProperties.Name="Артикули">
             <DataGrid.InputBindings>
                 <KeyBinding Key="Enter" Command="{Binding EditCommand}" />
                 <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
             </DataGrid.InputBindings>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Код" Binding="{Binding Code}" Width="110" />
-                <DataGridTextColumn Header="Наименование" Binding="{Binding Name}" Width="2*" />
-                <DataGridTextColumn Header="Категория" Binding="{Binding CategoryName}" Width="*" />
-                <DataGridTextColumn Header="М.ед." Binding="{Binding BaseUnitCode}" Width="60" />
-                <DataGridTextColumn Header="Баркод" Binding="{Binding PrimaryBarcode}" Width="130" />
-                <DataGridTextColumn Header="Производител" Binding="{Binding Manufacturer}" Width="*" />
-                <DataGridTextColumn Header="Покупна цена" Binding="{Binding PurchasePrice, StringFormat=N2, TargetNullValue=—}" Width="100" ElementStyle="{StaticResource NumberCellStyle}" />
-                <DataGridTextColumn Header="Продажна цена" Binding="{Binding SalePrice, StringFormat=N2, TargetNullValue=—}" Width="100" ElementStyle="{StaticResource NumberCellStyle}" />
-                <DataGridTextColumn Header="Активен" Binding="{Binding IsActive, Converter={StaticResource DisplayName}}" Width="70" />
+                <DataGridTextColumn b:GridColumn.Key="code" Header="Код" Binding="{Binding Code}" Width="110" />
+                <DataGridTextColumn b:GridColumn.Key="name" Header="Наименование" Binding="{Binding Name}" Width="2*" />
+                <DataGridTextColumn b:GridColumn.Key="category" Header="Категория" Binding="{Binding CategoryName}" Width="*" />
+                <DataGridTextColumn b:GridColumn.Key="unit" Header="М.ед." Binding="{Binding BaseUnitCode}" Width="60" />
+                <DataGridTextColumn b:GridColumn.Key="barcode" Header="Баркод" Binding="{Binding PrimaryBarcode}" Width="130" />
+                <DataGridTextColumn b:GridColumn.Key="manufacturer" Header="Производител" Binding="{Binding Manufacturer}" Width="*" />
+                <DataGridTextColumn b:GridColumn.Key="purchasePrice" Header="Покупна цена" Binding="{Binding PurchasePrice, StringFormat=N2, TargetNullValue=—}" Width="100" ElementStyle="{StaticResource NumberCellStyle}" />
+                <DataGridTextColumn b:GridColumn.Key="salePrice" Header="Продажна цена" Binding="{Binding SalePrice, StringFormat=N2, TargetNullValue=—}" Width="100" ElementStyle="{StaticResource NumberCellStyle}" />
+                <DataGridTextColumn b:GridColumn.Key="active" Header="Активен" Binding="{Binding IsActive, Converter={StaticResource DisplayName}}" Width="70" />
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>
