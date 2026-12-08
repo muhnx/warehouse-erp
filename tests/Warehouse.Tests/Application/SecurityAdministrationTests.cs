@@ -307,6 +307,8 @@ public sealed class SecurityAdministrationTests
     [InlineData(SettingKeys.BackupKeepCount, "0")]
     [InlineData(SettingKeys.BackupOnExit, "maybe")]
     [InlineData(SettingKeys.BackupFolder, "relative\\folder")]
+    [InlineData(SettingKeys.ReservationValidityDays, "400")]
+    [InlineData(SettingKeys.ReservationValidityDays, "-1")]
     public async Task SetSetting_InvalidValue_IsRejected(string key, string value)
     {
         // Arrange

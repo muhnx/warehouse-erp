@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -117,7 +118,9 @@ internal sealed class CatalogReferenceService : ICatalogReferenceService
         await _permissions.EnsureAsync(Code(Resources.Products, Operations.Edit), cancellationToken).ConfigureAwait(false);
         await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
         var unit = new UnitOfMeasure(code, name, decimalPlaces, isSystem: false);
-        if (await context.UnitsOfMeasure.AnyAsync(u => u.Code == unit.Code, cancellationToken).ConfigureAwait(false))
+        // SQLite сравнява без значение на регистъра само латиница, затова кодовете (често на кирилица) се сравняват в паметта.
+        List<string> codes = await context.UnitsOfMeasure.AsNoTracking().Select(u => u.Code).ToListAsync(cancellationToken).ConfigureAwait(false);
+        if (codes.Any(c => string.Equals(c, unit.Code, StringComparison.OrdinalIgnoreCase)))
         {
             throw new DomainException($"Вече има мерна единица с код {unit.Code}.");
         }

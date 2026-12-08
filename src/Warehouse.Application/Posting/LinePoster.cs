@@ -269,7 +269,8 @@ internal sealed class LinePoster
         {
             balance.Reserve(quantity);
             _context.Reservations.Add(new Reservation(
-                warehouseId, product.Id, balance.BatchId, balance.LocationId, _document.PartnerId, _document.Id, quantity, null, balance.SerialNumberId));
+                warehouseId, product.Id, balance.BatchId, balance.LocationId, _document.PartnerId, _document.Id, quantity, _ledger.ReservationExpiresAtUtc,
+                balance.SerialNumberId));
         }
 
         await _context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);

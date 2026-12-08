@@ -13,6 +13,11 @@ using Warehouse.Domain.Enums;
 using Warehouse.Domain.Partners;
 using static Warehouse.Domain.Security.PermissionCatalog;
 
+// Изразите с ToLower() в LINQ заявките не се изпълняват в .NET, а се превеждат до SQL функцията lower(),
+// която инфраструктурата подменя с версия по инвариантната култура. Затова CA1304/CA1311/CA1862 не са приложими
+// (Contains с StringComparison не се превежда до SQL).
+#pragma warning disable CA1304, CA1311, CA1862
+
 namespace Warehouse.Application.Partners;
 
 internal sealed class PartnerService : IPartnerService
@@ -54,11 +59,13 @@ internal sealed class PartnerService : IPartnerService
 
         if (!string.IsNullOrWhiteSpace(search.Text))
         {
-            string text = search.Text.Trim();
-            string normalized = Codes.Normalize(text);
-            query = query.Where(p => p.NormalizedCode.Contains(normalized) || p.Name.Contains(text)
-                || (p.Eik != null && p.Eik.Contains(text)) || (p.VatNumber != null && p.VatNumber.Contains(text))
-                || (p.City != null && p.City.Contains(text)));
+            string text = search.Text.Trim().ToLowerInvariant();
+            string normalized = Codes.Normalize(search.Text.Trim());
+            query = query.Where(p => p.NormalizedCode.Contains(normalized) || p.Name.ToLower().Contains(text)
+                || (p.Eik != null && p.Eik.Contains(text)) || (p.VatNumber != null && p.VatNumber.ToLower().Contains(text))
+                || (p.City != null && p.City.ToLower().Contains(text))
+                || (p.ContactPerson != null && p.ContactPerson.ToLower().Contains(text))
+                || (p.Phone != null && p.Phone.Contains(text)));
         }
 
         int total = await query.CountAsync(cancellationToken).ConfigureAwait(false);

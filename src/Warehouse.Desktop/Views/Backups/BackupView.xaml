@@ -68,7 +68,7 @@
 
         <DataGrid ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" AutomationProperties.Name="Архиви">
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Създаден" Binding="{Binding CreatedAtUtc, Converter={StaticResource UtcToLocal}, StringFormat='dd.MM.yyyy HH:mm:ss'}" Width="140" />
+                <DataGridTextColumn Header="Създаден" Binding="{Binding CreatedAtUtc, Converter={StaticResource UtcToLocal}, ConverterParameter='dd.MM.yyyy HH:mm:ss'}" Width="140" />
                 <DataGridTextColumn Header="Вид" Binding="{Binding KindName}" Width="190" />
                 <DataGridTextColumn Header="Файл" Binding="{Binding FileName}" Width="*" />
                 <DataGridTextColumn Header="Размер" Binding="{Binding SizeText}" Width="80" ElementStyle="{StaticResource NumberCellStyle}" />

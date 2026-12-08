@@ -12,6 +12,7 @@ public static class DefaultSettings
         [SettingKeys.ValuationMethod] = "WeightedAverage",
         [SettingKeys.AllowNegativeStock] = "false",
         [SettingKeys.StockLockedUntil] = "",
+        [SettingKeys.ReservationValidityDays] = "0",
         [SettingKeys.BackupKeepCount] = "20",
         [SettingKeys.BackupOnExit] = "true",
         [SettingKeys.BackupFolder] = "",

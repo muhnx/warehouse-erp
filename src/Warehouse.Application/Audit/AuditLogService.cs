@@ -12,6 +12,11 @@ using Warehouse.Application.Security;
 using Warehouse.Domain.Administration;
 using static Warehouse.Domain.Security.PermissionCatalog;
 
+// Изразите с ToLower() в LINQ заявките не се изпълняват в .NET, а се превеждат до SQL функцията lower(),
+// която инфраструктурата подменя с версия по инвариантната култура. Затова CA1304/CA1311/CA1862 не са приложими
+// (Contains с StringComparison не се превежда до SQL).
+#pragma warning disable CA1304, CA1311, CA1862
+
 namespace Warehouse.Application.Audit;
 
 /// <summary>Филтри на журнала. Датите са местни (включително).</summary>
@@ -128,15 +133,16 @@ internal sealed class AuditLogService : IAuditLogService
 
         if (!string.IsNullOrWhiteSpace(search.Text))
         {
-            string pattern = "%" + search.Text.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal)
+            // LIKE в SQLite не различава регистъра само при латиницата, затова двете страни се свеждат до малки букви.
+            string pattern = "%" + search.Text.Trim().ToLowerInvariant().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal)
                 .Replace("_", "\\_", StringComparison.Ordinal) + "%";
             query = query.Where(a =>
-                EF.Functions.Like(a.EntityId ?? string.Empty, pattern, "\\")
-                || EF.Functions.Like(a.Reason ?? string.Empty, pattern, "\\")
-                || EF.Functions.Like(a.UserName, pattern, "\\")
-                || EF.Functions.Like(a.MachineName, pattern, "\\")
-                || EF.Functions.Like(a.OldValuesJson ?? string.Empty, pattern, "\\")
-                || EF.Functions.Like(a.NewValuesJson ?? string.Empty, pattern, "\\"));
+                EF.Functions.Like((a.EntityId ?? string.Empty).ToLower(), pattern, "\\")
+                || EF.Functions.Like((a.Reason ?? string.Empty).ToLower(), pattern, "\\")
+                || EF.Functions.Like((a.UserName).ToLower(), pattern, "\\")
+                || EF.Functions.Like((a.MachineName).ToLower(), pattern, "\\")
+                || EF.Functions.Like((a.OldValuesJson ?? string.Empty).ToLower(), pattern, "\\")
+                || EF.Functions.Like((a.NewValuesJson ?? string.Empty).ToLower(), pattern, "\\"));
         }
 
         int total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
