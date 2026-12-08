@@ -1,3 +1,7 @@
+using Warehouse.Application.Reports;
+using System.Linq;
+using System.IO;
+using System.Globalization;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -54,5 +58,46 @@ public abstract class WorkspaceViewModel : ViewModelBase
         {
             IsBusy = false;
         }
+    }
+
+    /// <summary>Пита за файл и записва справката или списъка в избрания формат.</summary>
+    protected async Task ExportViewAsync(ReportView view, ExportFormat format)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+        string fileName = SafeFileName(view.Table.Title) + "_" + DateTime.Now.ToString("yyyy-MM-dd_HHmm", CultureInfo.InvariantCulture) + ExportFormats.Extension(format);
+        string? path = Services.Dialogs.SaveFile("Експорт", ExportFormats.DialogFilter(format), fileName);
+        if (path is null)
+        {
+            return;
+        }
+
+        if (await RunAsync(async ct =>
+            {
+                await using var stream = new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.None);
+                await Services.Export.ExportAsync(view, format, stream, ct).ConfigureAwait(true);
+            }, "Експорт").ConfigureAwait(true))
+        {
+            Services.Dialogs.ShowInformation($"Файлът е записан:\n{path}");
+        }
+    }
+
+    /// <summary>Печат на справката или списъка; грешките на принтера се показват на потребителя.</summary>
+    protected void PrintView(ReportView view)
+    {
+        try
+        {
+            Services.Printer.Print(view);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Printing.PrintSystemException)
+        {
+            Services.Errors.Handle(ex, "Печат");
+        }
+    }
+
+    private static string SafeFileName(string title)
+    {
+        char[] invalid = Path.GetInvalidFileNameChars();
+        string clean = new string(title.Select(c => invalid.Contains(c) ? '_' : c).ToArray()).Trim();
+        return clean.Length == 0 ? "export" : clean;
     }
 }

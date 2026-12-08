@@ -19,6 +19,7 @@ using Warehouse.Desktop.Navigation;
 using Warehouse.Desktop.Presentation;
 using Warehouse.Desktop.Services;
 using Warehouse.Desktop.ViewModels.Catalog;
+using Warehouse.Desktop.ViewModels.Labels;
 using Warehouse.Domain.Documents;
 using Warehouse.Domain.Enums;
 using static Warehouse.Domain.Security.PermissionCatalog;
@@ -45,6 +46,7 @@ public sealed partial class DocumentEditorViewModel : DialogViewModelBase, ILoad
     private readonly IStockQueryService _stock;
     private readonly ICurrentUserContext _currentUser;
     private readonly Func<ProductPickerViewModel> _pickerFactory;
+    private readonly Func<LabelPrintViewModel> _labelFactory;
 
     private long? _documentId;
     private long _version;
@@ -93,9 +95,11 @@ public sealed partial class DocumentEditorViewModel : DialogViewModelBase, ILoad
         IWarehouseService warehouses,
         IStockQueryService stock,
         ICurrentUserContext currentUser,
-        Func<ProductPickerViewModel> pickerFactory)
+        Func<ProductPickerViewModel> pickerFactory,
+        Func<LabelPrintViewModel> labelFactory)
         : base(services)
     {
+        _labelFactory = labelFactory;
         _documents = documents;
         _posting = posting;
         _products = products;
@@ -1249,5 +1253,20 @@ public sealed partial class DocumentEditorViewModel : DialogViewModelBase, ILoad
         OnPropertyChanged(nameof(CanDeleteDraft));
         RemoveLineCommand.NotifyCanExecuteChanged();
         ChangeQuantityCommand.NotifyCanExecuteChanged();
+    }
+
+    /// <summary>Етикети за редовете на документа (артикул, партида, срок; по един етикет на единица).</summary>
+    [RelayCommand]
+    private void PrintLabels()
+    {
+        if (_documentId is not long documentId)
+        {
+            Services.Dialogs.ShowWarning("Запишете документа, преди да печатате етикети.");
+            return;
+        }
+
+        LabelPrintViewModel labels = _labelFactory();
+        labels.InitialDocumentId = documentId;
+        Services.Windows.ShowDialog(labels);
     }
 }

@@ -14,4 +14,7 @@ public interface IDialogService
 
     /// <summary>Избор на файл за отваряне. Връща пълния път или null при отказ.</summary>
     string? OpenFile(string title, string filter);
+
+    /// <summary>Избор на файл за запис. Пита при презаписване. Връща пълния път или null при отказ.</summary>
+    string? SaveFile(string title, string filter, string defaultFileName);
 }

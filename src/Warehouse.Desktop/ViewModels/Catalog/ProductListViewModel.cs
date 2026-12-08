@@ -5,9 +5,13 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
+using Warehouse.Application.Reports;
 using Warehouse.Application.Catalog;
 using Warehouse.Application.Common;
+using Warehouse.Application.Import;
 using Warehouse.Desktop.Presentation;
+using Warehouse.Desktop.ViewModels.Import;
+using Warehouse.Desktop.ViewModels.Labels;
 using Warehouse.Desktop.Services;
 using static Warehouse.Domain.Security.PermissionCatalog;
 
@@ -16,6 +20,8 @@ namespace Warehouse.Desktop.ViewModels.Catalog;
 /// <summary>Списък с артикули: търсене по код, наименование, баркод, каталожен номер и производител; филтър по категория.</summary>
 public sealed partial class ProductListViewModel : PagedListViewModel<ProductListItemDto>
 {
+    private readonly Func<ImportViewModel> _importFactory;
+    private readonly Func<LabelPrintViewModel> _labelFactory;
     private readonly IProductService _products;
     private readonly ICatalogReferenceService _references;
     private readonly Func<ProductEditorViewModel> _editorFactory;
@@ -26,9 +32,13 @@ public sealed partial class ProductListViewModel : PagedListViewModel<ProductLis
         ViewModelServices services,
         IProductService products,
         ICatalogReferenceService references,
-        Func<ProductEditorViewModel> editorFactory)
+        Func<ProductEditorViewModel> editorFactory,
+        Func<ImportViewModel> importFactory,
+        Func<LabelPrintViewModel> labelFactory)
         : base(services)
     {
+        _importFactory = importFactory;
+        _labelFactory = labelFactory;
         _products = products;
         _references = references;
         _editorFactory = editorFactory;
@@ -52,6 +62,9 @@ public sealed partial class ProductListViewModel : PagedListViewModel<ProductLis
 
     public bool CanEdit => Can(Code(Resources.Products, Operations.Edit));
 
+    /// <summary>Бутонът „Импорт“ се показва само с право за импорт.</summary>
+    public bool CanImport => Can(Code(Resources.Import, Operations.Run));
+
     protected override async Task OnFirstLoadAsync(CancellationToken cancellationToken)
     {
         IReadOnlyList<CategoryDto> categories = await _references.GetCategoriesAsync(includeInactive: false, cancellationToken).ConfigureAwait(true);
@@ -64,6 +77,7 @@ public sealed partial class ProductListViewModel : PagedListViewModel<ProductLis
 
         SelectedCategory = Categories[0];
         OnPropertyChanged(nameof(CanEdit));
+        OnPropertyChanged(nameof(CanImport));
         NewCommand.NotifyCanExecuteChanged();
     }
 
@@ -77,6 +91,48 @@ public sealed partial class ProductListViewModel : PagedListViewModel<ProductLis
             },
             page,
             cancellationToken);
+
+    protected override IEnumerable<ListColumn> CreateColumns() => new[]
+    {
+        ListColumn.For<ProductListItemDto>("code", "Код", ReportColumnKind.Text, p => p.Code),
+        ListColumn.For<ProductListItemDto>("name", "Наименование", ReportColumnKind.Text, p => p.Name),
+        ListColumn.For<ProductListItemDto>("category", "Категория", ReportColumnKind.Text, p => p.CategoryName, nameof(ProductListItemDto.CategoryName)),
+        ListColumn.For<ProductListItemDto>("unit", "М.ед.", ReportColumnKind.Text, p => p.BaseUnitCode, nameof(ProductListItemDto.BaseUnitCode)),
+        ListColumn.For<ProductListItemDto>("barcode", "Баркод", ReportColumnKind.Text, p => p.PrimaryBarcode),
+        ListColumn.For<ProductListItemDto>("manufacturer", "Производител", ReportColumnKind.Text, p => p.Manufacturer, nameof(ProductListItemDto.Manufacturer)),
+        ListColumn.For<ProductListItemDto>("purchasePrice", "Покупна цена", ReportColumnKind.Price, p => p.PurchasePrice),
+        ListColumn.For<ProductListItemDto>("salePrice", "Продажна цена", ReportColumnKind.Price, p => p.SalePrice),
+        ListColumn.For<ProductListItemDto>("active", "Активен", ReportColumnKind.Text, p => p.IsActive ? "Да" : "Не", nameof(ProductListItemDto.IsActive)),
+    };
+
+    protected override void CaptureFilter(IDictionary<string, string?> values)
+    {
+        values["category"] = FilterValues.From(SelectedCategory?.Value);
+        values["inactive"] = FilterValues.From(IncludeInactive);
+    }
+
+    protected override void RestoreFilter(IReadOnlyDictionary<string, string?> values)
+    {
+        long? category = FilterValues.Id(values, "category");
+        SelectedCategory = Categories.FirstOrDefault(c => c.Value == category) ?? Categories.FirstOrDefault();
+        IncludeInactive = FilterValues.Bool(values, "inactive");
+    }
+
+    protected override string DescribeFilter()
+    {
+        var parts = new List<string> { base.DescribeFilter() };
+        if (SelectedCategory?.Value is not null)
+        {
+            parts.Add("Категория: " + SelectedCategory.Name.Trim());
+        }
+
+        if (IncludeInactive)
+        {
+            parts.Add("включително неактивни");
+        }
+
+        return string.Join("; ", parts.Where(p => p.Length > 0));
+    }
 
     protected override long KeyOf(ProductListItemDto item) => item.Id;
 
@@ -96,6 +152,27 @@ public sealed partial class ProductListViewModel : PagedListViewModel<ProductLis
         {
             await ReloadAsync().ConfigureAwait(true);
         }
+    }
+
+    [RelayCommand]
+    private async Task ImportAsync()
+    {
+        ImportViewModel import = _importFactory();
+        import.InitialKind = ImportKind.Products;
+        Services.Windows.ShowDialog(import);
+        if (import.WasImported)
+        {
+            await ReloadAsync().ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Етикети за избрания артикул; в прозореца могат да се добавят още артикули.</summary>
+    [RelayCommand]
+    private void PrintLabels()
+    {
+        LabelPrintViewModel labels = _labelFactory();
+        labels.InitialProductIds = SelectedItem is null ? Array.Empty<long>() : new[] { SelectedItem.Id };
+        Services.Windows.ShowDialog(labels);
     }
 
     private bool HasSelection() => SelectedItem is not null;

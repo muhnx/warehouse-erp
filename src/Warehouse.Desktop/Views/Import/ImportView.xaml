@@ -1,0 +1,105 @@
+<UserControl x:Class="Warehouse.Desktop.Views.Import.ImportView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Import"
+             xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             xmlns:rep="clr-namespace:Warehouse.Application.Reports;assembly=Warehouse.Application"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:ImportViewModel}">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="_Провери" Command="{Binding CheckCommand}" Margin="0,0,8,0" ToolTip="Проверява всички редове, без да записва" />
+            <Button Content="_Импортирай" Command="{Binding ImportCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
+            <Button Content="_Затвори" Command="{Binding DoneCommand}" IsCancel="True" Margin="0" />
+        </StackPanel>
+
+        <!-- 1. Вид данни и шаблон -->
+        <StackPanel DockPanel.Dock="Top">
+            <WrapPanel>
+                <Label Content="_Вид данни:" Target="{Binding ElementName=KindBox}" />
+                <ComboBox x:Name="KindBox" Width="200" ItemsSource="{Binding Kinds}" SelectedItem="{Binding SelectedKind}" DisplayMemberPath="Name"
+                          Margin="0,0,16,4" />
+                <StackPanel Orientation="Horizontal" Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibility}}">
+                    <TextBlock Text="Празен шаблон:" VerticalAlignment="Center" Margin="0,0,4,4" />
+                    <Button Content="CSV" Command="{Binding SaveTemplateCommand}" CommandParameter="{x:Static rep:ExportFormat.Csv}" Margin="0,0,4,4" />
+                    <Button Content="Excel" Command="{Binding SaveTemplateCommand}" CommandParameter="{x:Static rep:ExportFormat.Excel}" Margin="0,0,4,4" />
+                </StackPanel>
+            </WrapPanel>
+            <TextBlock Text="{Binding KindHint}" TextWrapping="Wrap" Opacity="0.8" Margin="0,0,0,8" />
+
+            <!-- 2. Файл -->
+            <DockPanel Margin="0,0,0,8">
+                <Button DockPanel.Dock="Left" Content="Избери _файл..." Command="{Binding ChooseFileCommand}" Margin="0,0,8,0" />
+                <Button DockPanel.Dock="Left" Content="Прочети отново" Command="{Binding ReloadFileCommand}" Margin="0,0,8,0"
+                        IsEnabled="{Binding HasFile}" ToolTip="Чете файла отново след поправка" />
+                <TextBlock Text="{Binding FileText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            </DockPanel>
+
+            <!-- 3. Настройки -->
+            <WrapPanel Margin="0,0,0,8">
+                <StackPanel Orientation="Horizontal" Visibility="{Binding IsOpeningStock, Converter={StaticResource BoolToVisibility}}">
+                    <Label Content="_Склад *:" Target="{Binding ElementName=WarehouseBox}" />
+                    <ComboBox x:Name="WarehouseBox" Width="220" ItemsSource="{Binding Warehouses}" SelectedItem="{Binding SelectedWarehouse}"
+                              DisplayMemberPath="Name" Margin="0,0,12,4" />
+                    <Label Content="_Дата:" Target="{Binding ElementName=DateBox}" />
+                    <DatePicker x:Name="DateBox" SelectedDate="{Binding DocumentDate}" Width="130" Margin="0,0,16,4" />
+                </StackPanel>
+                <CheckBox Content="Пропусни грешните редове и импортирай останалите" IsChecked="{Binding SkipInvalidRows}" VerticalAlignment="Center"
+                          ToolTip="Без тази настройка всяка грешка спира импорта. Критичните грешки винаги спират импорта без частичен запис." />
+            </WrapPanel>
+
+            <TextBlock Text="{Binding CheckText}" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8" />
+        </StackPanel>
+
+        <TabControl>
+            <TabItem Header="Съпоставяне на колоните">
+                <DataGrid ItemsSource="{Binding Mappings}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
+                          HeadersVisibility="Column" AutomationProperties.Name="Съпоставяне на колоните">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Поле" Binding="{Binding Field.DisplayName}" IsReadOnly="True" Width="200" />
+                        <DataGridTemplateColumn Header="Колона от файла" Width="260">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <ComboBox ItemsSource="{Binding Columns}" SelectedItem="{Binding SelectedColumn, UpdateSourceTrigger=PropertyChanged}"
+                                              DisplayMemberPath="Name" Margin="0" />
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="Описание" Binding="{Binding Field.Description}" IsReadOnly="True" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="Преглед на файла">
+                <DataGrid b:ReportGrid.View="{Binding Preview}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          HeadersVisibility="Column" AutomationProperties.Name="Преглед на файла" />
+            </TabItem>
+            <TabItem Header="Грешки">
+                <DataGrid ItemsSource="{Binding Errors}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                          HeadersVisibility="Column" AutomationProperties.Name="Грешни редове">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Ред" Binding="{Binding RowText}" Width="60" />
+                        <DataGridTextColumn Header="Поле" Binding="{Binding Field}" Width="180" />
+                        <DataGridTextColumn Header="Грешка" Binding="{Binding Message}" Width="*" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+            <TabItem Header="Отчет за импорта" IsEnabled="{Binding HasResult}">
+                <DockPanel>
+                    <WrapPanel DockPanel.Dock="Top" Margin="0,4,0,6">
+                        <TextBlock Text="{Binding ResultText}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,16,4" />
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding CanExport, Converter={StaticResource BoolToVisibility}}">
+                            <Button Content="CSV" Command="{Binding ExportReportCommand}" CommandParameter="{x:Static rep:ExportFormat.Csv}" Margin="0,0,4,4" />
+                            <Button Content="Excel" Command="{Binding ExportReportCommand}" CommandParameter="{x:Static rep:ExportFormat.Excel}" Margin="0,0,4,4" />
+                            <Button Content="PDF" Command="{Binding ExportReportCommand}" CommandParameter="{x:Static rep:ExportFormat.Pdf}" Margin="0,0,8,4" />
+                        </StackPanel>
+                        <Button Content="Печат" Command="{Binding PrintReportCommand}" Margin="0,0,0,4" />
+                    </WrapPanel>
+                    <DataGrid b:ReportGrid.View="{Binding ResultView}" AutoGenerateColumns="False" IsReadOnly="True" CanUserAddRows="False"
+                              HeadersVisibility="Column" AutomationProperties.Name="Отчет за импорта" />
+                </DockPanel>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</UserControl>

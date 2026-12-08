@@ -5,10 +5,12 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Partners"
              xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             xmlns:controls="clr-namespace:Warehouse.Desktop.Views.Controls"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:PartnerListViewModel}">
     <UserControl.InputBindings>
         <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+        <KeyBinding Key="P" Modifiers="Control" Command="{Binding PrintCommand}" />
         <KeyBinding Key="Insert" Command="{Binding NewCommand}" />
         <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
     </UserControl.InputBindings>
@@ -33,7 +35,11 @@
             <Button Content="_Отвори (Enter)" Command="{Binding EditCommand}" />
             <Button Content="_Активност" Command="{Binding ToggleActiveCommand}" />
             <Button Content="Обнови (F5)" Command="{Binding RefreshCommand}" />
+            <Button Content="_Импорт..." Command="{Binding ImportCommand}" ToolTip="Импорт от CSV или Excel"
+                    Visibility="{Binding CanImport, Converter={StaticResource BoolToVisibility}}" />
         </WrapPanel>
+
+        <controls:ListToolsBar DockPanel.Dock="Top" Margin="0,0,0,8" />
 
         <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
@@ -43,20 +49,20 @@
             <TextBlock Text="{Binding PageInfo}" Style="{StaticResource LabelTextStyle}" />
         </DockPanel>
 
-        <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="Контрагенти">
+        <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" b:GridColumn.Columns="{Binding Columns}" b:GridColumn.GroupBy="{Binding GroupByPath}" AutomationProperties.Name="Контрагенти">
             <DataGrid.InputBindings>
                 <KeyBinding Key="Enter" Command="{Binding EditCommand}" />
                 <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
             </DataGrid.InputBindings>
             <DataGrid.Columns>
-                <DataGridTextColumn Header="Код" Binding="{Binding Code}" Width="100" />
-                <DataGridTextColumn Header="Наименование" Binding="{Binding Name}" Width="2*" />
-                <DataGridTextColumn Header="ЕИК" Binding="{Binding Eik}" Width="110" />
-                <DataGridTextColumn Header="Град" Binding="{Binding City}" Width="*" />
-                <DataGridTextColumn Header="Телефон" Binding="{Binding Phone}" Width="120" />
-                <DataGridTextColumn Header="Доставчик" Binding="{Binding IsSupplier, Converter={StaticResource DisplayName}}" Width="80" />
-                <DataGridTextColumn Header="Клиент" Binding="{Binding IsCustomer, Converter={StaticResource DisplayName}}" Width="70" />
-                <DataGridTextColumn Header="Активен" Binding="{Binding IsActive, Converter={StaticResource DisplayName}}" Width="70" />
+                <DataGridTextColumn b:GridColumn.Key="code" Header="Код" Binding="{Binding Code}" Width="100" />
+                <DataGridTextColumn b:GridColumn.Key="name" Header="Наименование" Binding="{Binding Name}" Width="2*" />
+                <DataGridTextColumn b:GridColumn.Key="eik" Header="ЕИК" Binding="{Binding Eik}" Width="110" />
+                <DataGridTextColumn b:GridColumn.Key="city" Header="Град" Binding="{Binding City}" Width="*" />
+                <DataGridTextColumn b:GridColumn.Key="phone" Header="Телефон" Binding="{Binding Phone}" Width="120" />
+                <DataGridTextColumn b:GridColumn.Key="supplier" Header="Доставчик" Binding="{Binding IsSupplier, Converter={StaticResource DisplayName}}" Width="80" />
+                <DataGridTextColumn b:GridColumn.Key="customer" Header="Клиент" Binding="{Binding IsCustomer, Converter={StaticResource DisplayName}}" Width="70" />
+                <DataGridTextColumn b:GridColumn.Key="active" Header="Активен" Binding="{Binding IsActive, Converter={StaticResource DisplayName}}" Width="70" />
             </DataGrid.Columns>
         </DataGrid>
     </DockPanel>

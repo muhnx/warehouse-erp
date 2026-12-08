@@ -34,6 +34,8 @@
                         Visibility="{Binding CanReverseDocument, Converter={StaticResource BoolToVisibility}}" />
                 <Button Content="_Изтрий черновата" Command="{Binding DeleteDraftCommand}"
                         Visibility="{Binding CanDeleteDraft, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="_Етикети" Command="{Binding PrintLabelsCommand}" ToolTip="Печат на етикети за редовете на документа"
+                        Visibility="{Binding IsNew, Converter={StaticResource InverseBoolToVisibility}}" />
                 <Button Content="За_твори" Command="{Binding CancelCommand}" IsCancel="True" Margin="0" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">

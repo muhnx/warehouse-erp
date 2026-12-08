@@ -7,13 +7,19 @@
                     xmlns:vmDocuments="clr-namespace:Warehouse.Desktop.ViewModels.Documents"
                     xmlns:vmInventory="clr-namespace:Warehouse.Desktop.ViewModels.Inventory"
                     xmlns:vmSecurity="clr-namespace:Warehouse.Desktop.ViewModels.Security"
+                    xmlns:vmReports="clr-namespace:Warehouse.Desktop.ViewModels.Reports"
+                    xmlns:vmImport="clr-namespace:Warehouse.Desktop.ViewModels.Import"
+                    xmlns:vmLabels="clr-namespace:Warehouse.Desktop.ViewModels.Labels"
                     xmlns:views="clr-namespace:Warehouse.Desktop.Views"
                     xmlns:catalog="clr-namespace:Warehouse.Desktop.Views.Catalog"
                     xmlns:partners="clr-namespace:Warehouse.Desktop.Views.Partners"
                     xmlns:warehousing="clr-namespace:Warehouse.Desktop.Views.Warehousing"
                     xmlns:documents="clr-namespace:Warehouse.Desktop.Views.Documents"
                     xmlns:inventory="clr-namespace:Warehouse.Desktop.Views.Inventory"
-                    xmlns:security="clr-namespace:Warehouse.Desktop.Views.Security">
+                    xmlns:security="clr-namespace:Warehouse.Desktop.Views.Security"
+                    xmlns:reports="clr-namespace:Warehouse.Desktop.Views.Reports"
+                    xmlns:import="clr-namespace:Warehouse.Desktop.Views.Import"
+                    xmlns:labels="clr-namespace:Warehouse.Desktop.Views.Labels">
     <!--
         Връзка ViewModel → изглед за навигацията (ViewModel-first) и за модалните прозорци.
         Намира се извън Themes/, защото ThemeService подменя речниците на темите.
@@ -34,6 +40,9 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type vmPartners:PartnerListViewModel}">
         <partners:PartnerListView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmReports:ReportsViewModel}">
+        <reports:ReportsView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vmWarehousing:WarehouseListViewModel}">
         <warehousing:WarehouseListView />
@@ -78,6 +87,12 @@
     </DataTemplate>
     <DataTemplate DataType="{x:Type vmDocuments:DocumentEditorViewModel}">
         <documents:DocumentEditorView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmLabels:LabelPrintViewModel}">
+        <labels:LabelPrintView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmImport:ImportViewModel}">
+        <import:ImportView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vmInventory:InventoryCreateViewModel}">
         <inventory:InventoryCreateView />
