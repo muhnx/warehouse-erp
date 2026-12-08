@@ -210,6 +210,7 @@ public partial class App : System.Windows.Application
         });
 
         ConfigurationManager configuration = builder.Configuration;
+        configuration.AddMachineSettings(MachineSettings.DefaultPath, args);
 
         builder.Services.AddSerilog((services, logger) =>
         {
