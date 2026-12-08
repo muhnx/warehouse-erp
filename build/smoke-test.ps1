@@ -153,6 +153,8 @@ function Test-LoginScreen {
         }
         $save = Find-Child $change ($automation::NameProperty) 'Запис'
         $save.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        Start-Sleep -Seconds 4
+        [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
         Start-Sleep -Seconds 8
         $all = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $Process.Id))
         foreach ($w in $all) { Write-Host "  window: '$($w.Current.Name)'" }
@@ -169,6 +171,48 @@ function Test-LoginScreen {
             [System.Windows.Forms.SendKeys]::SendWait('^2')
             Start-Sleep -Seconds 3
             Save-WindowScreenshot -Window $main -Path (Join-Path $Folder 'products-dark.png')
+            [System.Windows.Forms.SendKeys]::SendWait('^5')
+            Start-Sleep -Seconds 3
+            Save-WindowScreenshot -Window $main -Path (Join-Path $Folder 'deliveries-dark.png')
+            [System.Windows.Forms.SendKeys]::SendWait('^t')
+            Start-Sleep -Seconds 2
+            Save-WindowScreenshot -Window $main -Path (Join-Path $Folder 'deliveries.png')
+            # Обход на всички модули от менюто и основните диалози.
+            $menu = 'Начало','Артикули','Контрагенти','Складове','Доставки','Изписвания','Трансфери','Инвентаризации','Справки','Потребители','Журнал','Настройки','Архивиране','Помощ'
+            $walker = [System.Windows.Automation.TreeWalker]::ControlViewWalker
+            $n = 0
+            foreach ($title in $menu) {
+                $n++
+                $text = $main.FindFirst([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.AndCondition]::new(
+                    [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $title),
+                    [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Text)))
+                $item = $text
+                while ($item -and $item.Current.ControlType -ne [System.Windows.Automation.ControlType]::ListItem) { $item = $walker.GetParent($item) }
+                if (-not $item) { Write-Host "  WALK $title : menu item not found"; continue }
+                $item.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+                Start-Sleep -Seconds 3
+                $others = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $Process.Id)) | Where-Object { $_.Current.Name -notlike 'Складова информационна система*' }
+                $extra = $main.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window))
+                Write-Host ("  WALK {0} : ok, extra windows: {1} {2}" -f $title, (@($others).Count), (($extra | ForEach-Object { $_.Current.Name }) -join '|'))
+                Save-WindowScreenshot -Window $main -Path (Join-Path $Folder ('walk-{0:D2}.png' -f $n))
+                foreach ($w in @($extra)) { Save-WindowScreenshot -Window $w -Path (Join-Path $Folder ('walk-{0:D2}-popup.png' -f $n)); [System.Windows.Forms.SendKeys]::SendWait('{ESC}'); Start-Sleep -Seconds 1 }
+                if ($title -in 'Артикули','Контрагенти','Доставки','Изписвания','Инвентаризации') {
+                    [System.Windows.Forms.SendKeys]::SendWait('{INSERT}')
+                    Start-Sleep -Seconds 3
+                    $dialogs = $main.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window))
+                    Write-Host ("  WALK {0} / Нов : {1}" -f $title, (($dialogs | ForEach-Object { $_.Current.Name }) -join '|'))
+                    $k = 0
+                    foreach ($d in @($dialogs)) { $k++; Save-WindowScreenshot -Window $d -Path (Join-Path $Folder ('walk-{0:D2}-new{1}.png' -f $n, $k)) }
+                    for ($i = 0; $i -lt 3; $i++) {
+                        $left = $main.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window))
+                        if (@($left).Count -eq 0) { break }
+                        Write-Host ("  WALK closing: {0}" -f (($left | ForEach-Object { $_.Current.Name }) -join '|'))
+                        if ($i -gt 0) { Save-WindowScreenshot -Window @($left)[0] -Path (Join-Path $Folder ('walk-{0:D2}-close{1}.png' -f $n, $i)) }
+                        [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+                        Start-Sleep -Seconds 2
+                    }
+                }
+            }
         }
     }
 }
