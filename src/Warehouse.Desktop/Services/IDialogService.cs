@@ -17,4 +17,7 @@ public interface IDialogService
 
     /// <summary>Избор на файл за запис. Пита при презаписване. Връща пълния път или null при отказ.</summary>
     string? SaveFile(string title, string filter, string defaultFileName);
+
+    /// <summary>Избор на папка. Връща пълния път или null при отказ.</summary>
+    string? SelectFolder(string title, string? initialFolder);
 }

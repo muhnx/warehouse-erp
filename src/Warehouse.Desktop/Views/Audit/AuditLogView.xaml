@@ -1,0 +1,111 @@
+<UserControl x:Class="Warehouse.Desktop.Views.Audit.AuditLogView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Audit"
+             xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             xmlns:controls="clr-namespace:Warehouse.Desktop.Views.Controls"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:AuditLogViewModel}">
+    <UserControl.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+        <KeyBinding Key="P" Modifiers="Control" Command="{Binding PrintCommand}" />
+    </UserControl.InputBindings>
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" Style="{StaticResource PageTitleStyle}" />
+
+        <WrapPanel DockPanel.Dock="Top" Style="{StaticResource ToolbarPanelStyle}">
+            <TextBlock Text="От:" VerticalAlignment="Center" Margin="0,0,4,4" />
+            <DatePicker Width="125" SelectedDate="{Binding FromDate}" Margin="0,0,8,4" AutomationProperties.Name="От дата" />
+            <TextBlock Text="До:" VerticalAlignment="Center" Margin="0,0,4,4" />
+            <DatePicker Width="125" SelectedDate="{Binding ToDate}" Margin="0,0,8,4" AutomationProperties.Name="До дата" />
+            <ComboBox Width="170" ItemsSource="{Binding UserChoices}" SelectedItem="{Binding SelectedUser}" DisplayMemberPath="Name" Margin="0,0,8,4"
+                      AutomationProperties.Name="Потребител" />
+            <ComboBox Width="190" ItemsSource="{Binding ActionChoices}" SelectedItem="{Binding SelectedAction}" DisplayMemberPath="Name" Margin="0,0,8,4"
+                      AutomationProperties.Name="Операция" />
+            <ComboBox Width="170" ItemsSource="{Binding EntityTypeChoices}" SelectedItem="{Binding SelectedEntityType}" DisplayMemberPath="Name" Margin="0,0,8,4"
+                      AutomationProperties.Name="Обект" />
+            <TextBox Width="220" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Margin="0,0,8,4"
+                     ToolTip="Идентификатор, причина, компютър или стойности" b:FocusOnLoad.IsEnabled="True" b:SelectAllOnFocus.IsEnabled="True"
+                     AutomationProperties.Name="Търсене">
+                <TextBox.InputBindings>
+                    <KeyBinding Key="Enter" Command="{Binding SearchCommand}" />
+                </TextBox.InputBindings>
+            </TextBox>
+            <Button Content="_Търси" Command="{Binding SearchCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,4" />
+            <Button Content="Обнови (F5)" Command="{Binding RefreshCommand}" />
+            <Button Content="_Проверка на целостта" Command="{Binding VerifyCommand}"
+                    ToolTip="Проверява веригата от контролни суми и открива променени или изтрити записи" />
+        </WrapPanel>
+
+        <controls:ListToolsBar DockPanel.Dock="Top" Margin="0,0,0,8" />
+
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="◀ Предишна" Command="{Binding PreviousPageCommand}" />
+                <Button Content="Следваща ▶" Command="{Binding NextPageCommand}" Margin="0" />
+            </StackPanel>
+            <TextBlock Text="{Binding PageInfo}" Style="{StaticResource LabelTextStyle}" />
+            <TextBlock Text="{Binding VerificationText}" Style="{StaticResource HintTextStyle}" Margin="16,0,0,0" TextTrimming="CharacterEllipsis"
+                       Visibility="{Binding VerificationText, Converter={StaticResource NullToVisibility}}" />
+        </DockPanel>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="3*" MinWidth="400" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="2*" MinWidth="260" />
+            </Grid.ColumnDefinitions>
+
+            <DataGrid Grid.Column="0" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" b:GridColumn.Columns="{Binding Columns}"
+                      b:GridColumn.GroupBy="{Binding GroupByPath}" AutomationProperties.Name="Журнал">
+                <DataGrid.Columns>
+                    <DataGridTextColumn b:GridColumn.Key="time" Header="Дата и час" Binding="{Binding OccurredAtUtc, Converter={StaticResource UtcToLocal}, StringFormat='dd.MM.yyyy HH:mm:ss'}" Width="140" />
+                    <DataGridTextColumn b:GridColumn.Key="user" Header="Потребител" Binding="{Binding UserName}" Width="110" />
+                    <DataGridTextColumn b:GridColumn.Key="action" Header="Операция" Binding="{Binding Action}" Width="150" />
+                    <DataGridTextColumn b:GridColumn.Key="entity" Header="Обект" Binding="{Binding EntityType}" Width="120" />
+                    <DataGridTextColumn b:GridColumn.Key="id" Header="Идентификатор" Binding="{Binding EntityId}" Width="*" />
+                    <DataGridTextColumn b:GridColumn.Key="reason" Header="Причина" Binding="{Binding Reason}" Width="*" />
+                    <DataGridTextColumn b:GridColumn.Key="machine" Header="Компютър" Binding="{Binding MachineName}" Width="110" />
+                    <DataGridTextColumn b:GridColumn.Key="changes" Header="Промени" Binding="{Binding Summary}" Width="2*" />
+                </DataGrid.Columns>
+            </DataGrid>
+
+            <GridSplitter Grid.Column="1" Width="6" HorizontalAlignment="Center" VerticalAlignment="Stretch" ResizeBehavior="PreviousAndNext" Focusable="False" />
+
+            <Border Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0">
+                <Grid>
+                    <TextBlock Text="Изберете запис, за да видите подробностите." Style="{StaticResource HintTextStyle}" TextWrapping="Wrap"
+                               Visibility="{Binding SelectedItem, Converter={StaticResource NullToVisibility}, ConverterParameter=Invert}" />
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" DataContext="{Binding SelectedItem}"
+                                  Visibility="{Binding Converter={StaticResource NullToVisibility}}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding Action}" Style="{StaticResource SectionTitleStyle}" />
+                            <TextBlock Text="Дата и час" Style="{StaticResource LabelTextStyle}" />
+                            <TextBlock Text="{Binding OccurredAtUtc, Converter={StaticResource UtcToLocal}, StringFormat='dd.MM.yyyy HH:mm:ss'}" Style="{StaticResource ValueTextStyle}" />
+                            <TextBlock Text="Потребител" Style="{StaticResource LabelTextStyle}" />
+                            <TextBlock Text="{Binding UserName}" Style="{StaticResource ValueTextStyle}" />
+                            <TextBlock Text="Обект и идентификатор" Style="{StaticResource LabelTextStyle}" />
+                            <TextBlock Style="{StaticResource ValueTextStyle}" TextWrapping="Wrap">
+                                <Run Text="{Binding EntityType, Mode=OneWay}" /> <Run Text="{Binding EntityId, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Text="Компютър и сесия" Style="{StaticResource LabelTextStyle}" />
+                            <TextBlock Style="{StaticResource ValueTextStyle}" TextWrapping="Wrap">
+                                <Run Text="{Binding MachineName, Mode=OneWay}" /> <Run Text="{Binding SessionId, Mode=OneWay}" />
+                            </TextBlock>
+                            <TextBlock Text="Причина" Style="{StaticResource LabelTextStyle}" />
+                            <TextBlock Text="{Binding Reason, TargetNullValue='–'}" Style="{StaticResource ValueTextStyle}" TextWrapping="Wrap" />
+                            <TextBlock Text="Предишни стойности" Style="{StaticResource LabelTextStyle}" />
+                            <TextBox Text="{Binding OldValues, Mode=OneWay, TargetNullValue='–'}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas"
+                                     AutomationProperties.Name="Предишни стойности" Margin="0,2,0,10" />
+                            <TextBlock Text="Нови стойности" Style="{StaticResource LabelTextStyle}" />
+                            <TextBox Text="{Binding NewValues, Mode=OneWay, TargetNullValue='–'}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas"
+                                     AutomationProperties.Name="Нови стойности" Margin="0,2,0,10" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+            </Border>
+        </Grid>
+    </DockPanel>
+</UserControl>

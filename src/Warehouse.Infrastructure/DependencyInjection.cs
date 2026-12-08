@@ -47,6 +47,7 @@ public static class DependencyInjection
         services.AddSingleton<IWarehouseDbContextFactory, WarehouseDbContextFactory>();
         services.AddSingleton<IDatabaseInitializer, DatabaseInitializer>();
         services.AddSingleton<IReportExporter, ReportExporter>();
+        services.AddSingleton<Warehouse.Application.Backups.IBackupService, Backups.BackupService>();
         services.AddSingleton<Warehouse.Application.Import.ITabularFileReader, Import.TabularFileReader>();
 
         return services;

@@ -21,6 +21,8 @@ using Warehouse.Desktop.ViewModels;
 using Warehouse.Desktop.ViewModels.Catalog;
 using Warehouse.Desktop.ViewModels.Documents;
 using Warehouse.Desktop.ViewModels.Inventory;
+using Warehouse.Desktop.ViewModels.Audit;
+using Warehouse.Desktop.ViewModels.Backups;
 using Warehouse.Desktop.ViewModels.Import;
 using Warehouse.Desktop.ViewModels.Labels;
 using Warehouse.Desktop.ViewModels.Reports;
@@ -40,6 +42,8 @@ namespace Warehouse.Desktop;
 public partial class App : System.Windows.Application
 {
     private IHost? _host;
+    private DispatcherTimer? _backupTimer;
+    private bool _scheduledBackupRunning;
 
     protected override async void OnStartup(StartupEventArgs e)
     {
@@ -75,6 +79,7 @@ public partial class App : System.Windows.Application
             window.Show();
 
             await _host.Services.GetRequiredService<MainViewModel>().InitializeAsync().ConfigureAwait(true);
+            StartBackupSchedule();
         }
         catch (Exception ex)
         {
@@ -85,10 +90,74 @@ public partial class App : System.Windows.Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _backupTimer?.Stop();
+        BackupOnExit();
         SignOut();
         _host?.Dispose();
         Log.CloseAndFlush();
         base.OnExit(e);
+    }
+
+    /// <summary>
+    /// Проверява на всеки 15 минути дали е време за автоматичен архив по график (настройка „на всеки N часа“).
+    /// </summary>
+    private void StartBackupSchedule()
+    {
+        _backupTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(15) };
+        _backupTimer.Tick += OnBackupTimerTick;
+        _backupTimer.Start();
+    }
+
+    private async void OnBackupTimerTick(object? sender, EventArgs e)
+    {
+        if (_scheduledBackupRunning || _host is null)
+        {
+            return;
+        }
+
+        _scheduledBackupRunning = true;
+        try
+        {
+            Warehouse.Application.Backups.IBackupService backups = _host.Services.GetRequiredService<Warehouse.Application.Backups.IBackupService>();
+            await Task.Run(() => backups.RunScheduledBackupAsync(CancellationToken.None)).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            // Неуспешният автоматичен архив не прекъсва работата; записва се в лога и се опитва отново при следващата проверка.
+            _host.Services.GetService<ILoggerFactory>()?.CreateLogger("Backup").LogError(ex, "Автоматичният архив по график не беше създаден");
+        }
+        finally
+        {
+            _scheduledBackupRunning = false;
+        }
+    }
+
+    /// <summary>Автоматичен архив при затваряне, ако е включен. Изчаква най-много 2 минути.</summary>
+    private void BackupOnExit()
+    {
+        if (_host?.Services.GetService<CurrentUserContext>() is not { UserId: not null })
+        {
+            return;
+        }
+
+        ILogger? logger = _host.Services.GetService<ILoggerFactory>()?.CreateLogger("Backup");
+        try
+        {
+            Warehouse.Application.Backups.IBackupService backups = _host.Services.GetRequiredService<Warehouse.Application.Backups.IBackupService>();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+            if (!Task.Run(() => backups.CreateOnExitBackupAsync(timeout.Token), timeout.Token).Wait(TimeSpan.FromMinutes(2)))
+            {
+                logger?.LogWarning("Архивът при затваряне не завърши навреме");
+            }
+        }
+        catch (AggregateException ex)
+        {
+            logger?.LogError(ex, "Архивът при затваряне не беше създаден");
+        }
+        catch (OperationCanceledException ex)
+        {
+            logger?.LogWarning(ex, "Архивът при затваряне беше прекъснат");
+        }
     }
 
     /// <summary>Записва изхода в журнала. Изчаква най-много 3 секунди, за да не забави затварянето.</summary>
@@ -183,6 +252,9 @@ public partial class App : System.Windows.Application
         builder.Services.AddTransient<TransfersViewModel>();
         builder.Services.AddTransient<InventoryListViewModel>();
         builder.Services.AddTransient<ReportsViewModel>();
+        builder.Services.AddTransient<UsersViewModel>();
+        builder.Services.AddTransient<AuditLogViewModel>();
+        builder.Services.AddTransient<BackupViewModel>();
 
         // Модални прозорци: създават се при всяко отваряне чрез Func<T>
         AddDialog<LoginViewModel>(builder.Services);
@@ -197,6 +269,9 @@ public partial class App : System.Windows.Application
         AddDialog<InventoryEditorViewModel>(builder.Services);
         AddDialog<ImportViewModel>(builder.Services);
         AddDialog<LabelPrintViewModel>(builder.Services);
+        AddDialog<UserEditorViewModel>(builder.Services);
+        AddDialog<ResetPasswordViewModel>(builder.Services);
+        AddDialog<RoleEditorViewModel>(builder.Services);
 
         return builder.Build();
     }

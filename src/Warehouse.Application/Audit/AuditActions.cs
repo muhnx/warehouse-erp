@@ -23,4 +23,10 @@ public static class AuditActions
     public const string Logout = "Изход";
     public const string PasswordChange = "Смяна на парола";
     public const string Import = "Импорт";
+    public const string PasswordReset = "Нулиране на парола";
+    public const string Unlock = "Отключване";
+    public const string SettingChange = "Промяна на настройка";
+    public const string Backup = "Архивиране";
+    public const string Restore = "Възстановяване";
+    public const string BackupDelete = "Изтриване на архив";
 }
