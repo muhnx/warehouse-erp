@@ -1,0 +1,46 @@
+<UserControl x:Class="Warehouse.Desktop.Views.Inventory.InventoryListView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Inventory"
+             xmlns:p="clr-namespace:Warehouse.Desktop.Presentation"
+             xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:InventoryListViewModel}">
+    <UserControl.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+        <KeyBinding Key="Insert" Command="{Binding NewCommand}" />
+        <KeyBinding Key="N" Modifiers="Control" Command="{Binding NewCommand}" />
+    </UserControl.InputBindings>
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" Style="{StaticResource PageTitleStyle}" />
+
+        <WrapPanel DockPanel.Dock="Top" Style="{StaticResource ToolbarPanelStyle}">
+            <ComboBox Width="240" ItemsSource="{Binding Warehouses}" SelectedItem="{Binding SelectedWarehouse}" DisplayMemberPath="Name"
+                      Margin="0,0,8,0" AutomationProperties.Name="Склад" b:FocusOnLoad.IsEnabled="True" />
+            <CheckBox Content="Показвай и _приключените/анулираните" IsChecked="{Binding IncludeFinished}" Margin="0,0,16,0" />
+            <Button Content="_Нова (Ins)" Command="{Binding NewCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
+            <Button Content="_Отвори (Enter)" Command="{Binding OpenCommand}" />
+            <Button Content="Обнови (F5)" Command="{Binding RefreshCommand}" />
+        </WrapPanel>
+
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding Summary}" Style="{StaticResource LabelTextStyle}" Margin="0,8,0,0" />
+
+        <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" AutomationProperties.Name="Инвентаризации">
+            <DataGrid.InputBindings>
+                <KeyBinding Key="Enter" Command="{Binding OpenCommand}" />
+                <MouseBinding Gesture="LeftDoubleClick" Command="{Binding OpenCommand}" />
+            </DataGrid.InputBindings>
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Номер" Binding="{Binding Number, TargetNullValue=—}" Width="130" />
+                <DataGridTextColumn Header="Дата" Binding="{Binding DocumentDate, Converter={StaticResource DateOnly}}" Width="90" />
+                <DataGridTextColumn Header="Склад" Binding="{Binding WarehouseName}" Width="2*" />
+                <DataGridTextColumn Header="Обхват" Binding="{Binding ScopeType, Converter={StaticResource DisplayName}}" Width="*" />
+                <DataGridTextColumn Header="Етап" Binding="{Binding Stage, Converter={StaticResource DisplayName}}" Width="110" />
+                <DataGridTextColumn Header="Сляпо броене" Binding="{Binding IsBlindCount, Converter={StaticResource DisplayName}}" Width="100" />
+                <DataGridTextColumn Header="Редове" Binding="{Binding LineCount}" Width="70" ElementStyle="{StaticResource NumberCellStyle}" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

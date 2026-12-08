@@ -1,0 +1,117 @@
+<UserControl x:Class="Warehouse.Desktop.Views.Inventory.InventoryEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Inventory"
+             xmlns:p="clr-namespace:Warehouse.Desktop.Presentation"
+             xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:InventoryEditorViewModel}">
+    <UserControl.Resources>
+        <p:BindingProxy x:Key="Proxy" Data="{Binding}" />
+    </UserControl.Resources>
+    <UserControl.InputBindings>
+        <KeyBinding Key="F2" Command="{Binding PickUnexpectedProductCommand}" />
+    </UserControl.InputBindings>
+    <DockPanel>
+        <!-- Действия по етапите -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,10,0,0">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                <Button Content="_Замрази наличността" Command="{Binding FreezeCommand}" Style="{StaticResource PrimaryButtonStyle}"
+                        Visibility="{Binding CanFreeze, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="_Край на броенето" Command="{Binding FinishCountingCommand}" Style="{StaticResource PrimaryButtonStyle}"
+                        Visibility="{Binding CanFinishCounting, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="_Повторно броене" Command="{Binding RequestRecountCommand}"
+                        Visibility="{Binding CanRequestRecount, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="_Одобри" Command="{Binding ApproveCommand}" Style="{StaticResource PrimaryButtonStyle}"
+                        Visibility="{Binding CanApproveInventory, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="_Анулирай" Command="{Binding CancelInventoryCommand}"
+                        Visibility="{Binding CanCancelInventory, Converter={StaticResource BoolToVisibility}}" />
+                <Button Content="За_твори" Command="{Binding CancelCommand}" IsCancel="True" Margin="0" />
+            </StackPanel>
+            <TextBlock Text="{Binding Progress}" Style="{StaticResource LabelTextStyle}" VerticalAlignment="Center" />
+        </DockPanel>
+
+        <!-- Информация -->
+        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+            <TextBlock Text="Етап: " Style="{StaticResource LabelTextStyle}" />
+            <TextBlock Text="{Binding StageText}" FontWeight="SemiBold" Margin="0,0,16,0" />
+            <TextBlock Text="Обхват: " Style="{StaticResource LabelTextStyle}" />
+            <TextBlock Text="{Binding ScopeText}" Margin="0,0,16,0" />
+            <TextBlock Text="Сляпо броене" Foreground="{DynamicResource WarningBrush}" FontWeight="SemiBold" Margin="0,0,16,0"
+                       Visibility="{Binding IsBlindCount, Converter={StaticResource BoolToVisibility}}" />
+            <TextBlock Text="{Binding SnapshotText}" Style="{StaticResource HintTextStyle}" />
+        </WrapPanel>
+
+        <!-- Броене: баркод и неочаквани артикули -->
+        <GroupBox DockPanel.Dock="Top" Header="Броене" Visibility="{Binding IsCounting, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+                <DockPanel Margin="0,0,0,6">
+                    <Label DockPanel.Dock="Left" Content="_Баркод:" Target="{Binding ElementName=ScanBox}" />
+                    <TextBox x:Name="ScanBox" DockPanel.Dock="Left" Width="220" Text="{Binding ScanText, UpdateSourceTrigger=PropertyChanged}"
+                             b:FocusOnLoad.IsEnabled="True" AutomationProperties.Name="Баркод"
+                             ToolTip="Всяко сканиране добавя една опаковка (по коефициента на баркода) към преброеното количество">
+                        <TextBox.InputBindings>
+                            <KeyBinding Key="Enter" Command="{Binding ScanCommand}" />
+                        </TextBox.InputBindings>
+                    </TextBox>
+                    <TextBlock Text="{Binding ScanMessage}" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" Margin="8,0,0,0" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+                <WrapPanel>
+                    <TextBlock Text="Неочакван артикул:" Style="{StaticResource LabelTextStyle}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <Button Content="Избери... (F2)" Command="{Binding PickUnexpectedProductCommand}" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding UnexpectedProductText}" VerticalAlignment="Center" Width="260" TextTrimming="CharacterEllipsis" Margin="0,0,8,0" />
+                    <TextBlock Text="Място:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <ComboBox Width="130" ItemsSource="{Binding Locations}" SelectedItem="{Binding UnexpectedLocation}" DisplayMemberPath="Name" Margin="0,0,8,0" />
+                    <TextBlock Text="Партида:" VerticalAlignment="Center" Margin="0,0,4,0"
+                               Visibility="{Binding UnexpectedTracksBatches, Converter={StaticResource BoolToVisibility}}" />
+                    <ComboBox Width="130" ItemsSource="{Binding UnexpectedBatches}" SelectedItem="{Binding UnexpectedBatch}" DisplayMemberPath="Name" Margin="0,0,8,0"
+                              Visibility="{Binding UnexpectedTracksBatches, Converter={StaticResource BoolToVisibility}}" />
+                    <TextBlock Text="Сериен №:" VerticalAlignment="Center" Margin="0,0,4,0"
+                               Visibility="{Binding UnexpectedTracksSerials, Converter={StaticResource BoolToVisibility}}" />
+                    <ComboBox Width="140" ItemsSource="{Binding UnexpectedSerials}" SelectedItem="{Binding UnexpectedSerial}" DisplayMemberPath="Name" Margin="0,0,8,0"
+                              Visibility="{Binding UnexpectedTracksSerials, Converter={StaticResource BoolToVisibility}}" />
+                    <Button Content="_Добави в списъка" Command="{Binding AddUnexpectedCommand}" />
+                </WrapPanel>
+            </StackPanel>
+        </GroupBox>
+
+        <!-- Филтър и въвеждане на количество -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,6,0,4">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Visibility="{Binding IsCounting, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Преброено количество:" Style="{StaticResource LabelTextStyle}" Margin="0,0,6,0" />
+                <TextBox Width="100" Text="{Binding CountQuantity, StringFormat=0.####, TargetNullValue='', UpdateSourceTrigger=PropertyChanged}"
+                         b:SelectAllOnFocus.IsEnabled="True" AutomationProperties.Name="Преброено количество">
+                    <TextBox.InputBindings>
+                        <KeyBinding Key="Enter" Command="{Binding RecordCountCommand}" />
+                    </TextBox.InputBindings>
+                </TextBox>
+                <Button Content="_Запиши (Enter)" Command="{Binding RecordCountCommand}" Margin="8,0,0,0" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal">
+                <TextBox Width="220" Text="{Binding LineFilter, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Филтър"
+                         ToolTip="Код, наименование, място, партида или сериен номер" Margin="0,0,8,0" />
+                <CheckBox Content="Само непреброени и с _разлики" IsChecked="{Binding OnlyDifferences}" />
+            </StackPanel>
+        </DockPanel>
+
+        <DataGrid ItemsSource="{Binding Lines}" SelectedItem="{Binding SelectedLine}" AutomationProperties.Name="Редове на инвентаризацията">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Код" Binding="{Binding ProductCode}" Width="100" />
+                <DataGridTextColumn Header="Артикул" Binding="{Binding ProductName}" Width="2*" />
+                <DataGridTextColumn Header="Място" Binding="{Binding LocationCode}" Width="100" />
+                <DataGridTextColumn Header="Партида" Binding="{Binding BatchNumber}" Width="100" />
+                <DataGridTextColumn Header="Сериен №" Binding="{Binding Serial}" Width="110" />
+                <DataGridTextColumn Header="Очаквано" Binding="{Binding BookQuantity, StringFormat=0.####, TargetNullValue=—}" Width="80" ElementStyle="{StaticResource NumberCellStyle}"
+                                    Visibility="{Binding Data.ShowBookQuantity, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibility}}" />
+                <DataGridTextColumn Header="Преброено" Binding="{Binding CountedQuantity, StringFormat=0.####, TargetNullValue=—}" Width="85" ElementStyle="{StaticResource NumberCellStyle}" />
+                <DataGridTextColumn Header="Повторно" Binding="{Binding RecountQuantity, StringFormat=0.####, TargetNullValue=—}" Width="80" ElementStyle="{StaticResource NumberCellStyle}" />
+                <DataGridTextColumn Header="Разлика" Binding="{Binding Difference, StringFormat=+0.####;-0.####;0, TargetNullValue=—}" Width="80" ElementStyle="{StaticResource NumberCellStyle}"
+                                    Visibility="{Binding Data.ShowBookQuantity, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibility}}" />
+                <DataGridTextColumn Header="Стойност" Binding="{Binding DifferenceValue, StringFormat=N2, TargetNullValue=—}" Width="90" ElementStyle="{StaticResource NumberCellStyle}"
+                                    Visibility="{Binding Data.ShowValues, Source={StaticResource Proxy}, Converter={StaticResource BoolToVisibility}}" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

@@ -121,7 +121,7 @@ internal sealed class StockPostingService : IStockPostingService
             original.MarkReversed(reversal.Id);
             await _audit.AddAsync(context, AuditActions.Reverse, DocumentService.EntityType, Id(original.Id),
                 new { original.Number, Status = DocumentStatus.Posted },
-                new { ReversalNumber = reversal.Number, Status = DocumentStatus.Reversed }, reason, cancellationToken).ConfigureAwait(false);
+                new { ReversalNumber = reversal.Number, Status = DocumentStatus.Reversed }, reason, cancellationToken: cancellationToken).ConfigureAwait(false);
             await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             _logger.LogInformation("Документ {Number} е сторниран с {ReversalNumber}", original.Number, reversal.Number);

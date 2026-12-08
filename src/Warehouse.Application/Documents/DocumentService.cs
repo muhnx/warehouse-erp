@@ -336,6 +336,21 @@ internal sealed class DocumentService : IDocumentService
         return added.LineNo;
     }
 
+    public async Task ChangeLineQuantityAsync(long documentId, long expectedVersion, int lineNo, decimal quantity, CancellationToken cancellationToken = default)
+    {
+        await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+        (StockDocument document, _) = await LoadForEditAsync(context, documentId, expectedVersion, includeLines: true, cancellationToken)
+            .ConfigureAwait(false);
+        StockDocumentLine line = document.Lines.FirstOrDefault(l => l.LineNo == lineNo) ?? throw new DomainException($"Ред {lineNo} не съществува.");
+        int decimals = await context.Products.Where(p => p.Id == line.ProductId)
+            .Join(context.UnitsOfMeasure, p => p.BaseUnitId, u => u.Id, (_, u) => u.DecimalPlaces)
+            .SingleAsync(cancellationToken)
+            .ConfigureAwait(false);
+        document.ChangeLineQuantity(lineNo, quantity, decimals);
+        context.MarkChanged(document, _timeProvider.GetUtcNow().UtcDateTime, _currentUser.UserId);
+        await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task RemoveLineAsync(long documentId, long expectedVersion, int lineNo, CancellationToken cancellationToken = default)
     {
         await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
@@ -383,7 +398,7 @@ internal sealed class DocumentService : IDocumentService
         DocumentStatus before = document.Status;
         document.Cancel(reason, _timeProvider.GetUtcNow().UtcDateTime, access.UserId);
         await _audit.AddAsync(context, AuditActions.Cancel, EntityType, Id(documentId), new { Status = before, document.Number },
-            new { document.Status }, reason, cancellationToken).ConfigureAwait(false);
+            new { document.Status }, reason, cancellationToken: cancellationToken).ConfigureAwait(false);
         await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
     }
 

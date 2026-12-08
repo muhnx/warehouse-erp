@@ -18,4 +18,8 @@ public static class AuditActions
     public const string InventoryCount = "Преброяване";
     public const string InventoryApprove = "Одобряване на инвентаризация";
     public const string ReservationExpire = "Изтичане на резервация";
+    public const string Login = "Вход";
+    public const string LoginFailed = "Неуспешен вход";
+    public const string Logout = "Изход";
+    public const string PasswordChange = "Смяна на парола";
 }

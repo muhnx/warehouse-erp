@@ -1,0 +1,86 @@
+<UserControl x:Class="Warehouse.Desktop.Views.Partners.PartnerEditorView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Partners"
+             xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:PartnerEditorViewModel}">
+    <UserControl.InputBindings>
+        <KeyBinding Key="S" Modifiers="Control" Command="{Binding SaveCommand}" />
+    </UserControl.InputBindings>
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="_Запис (Ctrl+S)" Command="{Binding SaveCommand}" IsEnabled="{Binding CanEdit}" IsDefault="True" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
+            <Button Content="_Отказ" Command="{Binding CancelCommand}" IsCancel="True" Margin="0" />
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Grid IsEnabled="{Binding CanEdit}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Label Grid.Row="0" Grid.Column="0" Content="_Код *:" Target="{Binding ElementName=CodeBox}" />
+                <TextBox x:Name="CodeBox" Grid.Row="0" Grid.Column="1" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" MaxLength="30"
+                         b:FocusOnLoad.IsEnabled="True" Margin="0,4,0,14" />
+                <Label Grid.Row="0" Grid.Column="3" Content="_Тип:" Target="{Binding ElementName=TypeBox}" />
+                <ComboBox x:Name="TypeBox" Grid.Row="0" Grid.Column="4" ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" DisplayMemberPath="Name" Margin="0,4,0,14" />
+
+                <Label Grid.Row="1" Grid.Column="0" Content="_Наименование *:" Target="{Binding ElementName=NameBox}" />
+                <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" Margin="0,4,0,14" />
+
+                <Label Grid.Row="2" Grid.Column="0" Content="{Binding EikLabel}" />
+                <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Eik, UpdateSourceTrigger=PropertyChanged}" MaxLength="20" Margin="0,4,0,14" />
+                <Label Grid.Row="2" Grid.Column="3" Content="ДДС номер:" />
+                <TextBox Grid.Row="2" Grid.Column="4" Text="{Binding VatNumber}" MaxLength="20" Margin="0,4,0,14" />
+
+                <Label Grid.Row="3" Grid.Column="0" Content="Адрес:" />
+                <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding Address}" MaxLength="300" Margin="0,4,0,14" />
+                <Label Grid.Row="3" Grid.Column="3" Content="Град:" />
+                <TextBox Grid.Row="3" Grid.Column="4" Text="{Binding City}" MaxLength="100" Margin="0,4,0,14" />
+
+                <Label Grid.Row="4" Grid.Column="0" Content="Лице за контакт:" />
+                <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding ContactPerson}" MaxLength="150" Margin="0,4,0,14" />
+                <Label Grid.Row="4" Grid.Column="3" Content="Телефон:" />
+                <TextBox Grid.Row="4" Grid.Column="4" Text="{Binding Phone}" MaxLength="50" Margin="0,4,0,14" />
+
+                <Label Grid.Row="5" Grid.Column="0" Content="Електронна поща:" />
+                <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding Email, UpdateSourceTrigger=PropertyChanged}" MaxLength="150" Margin="0,4,0,14" />
+                <Label Grid.Row="5" Grid.Column="3" Content="Банка:" />
+                <TextBox Grid.Row="5" Grid.Column="4" Text="{Binding BankName}" MaxLength="150" Margin="0,4,0,14" />
+
+                <Label Grid.Row="6" Grid.Column="0" Content="IBAN:" />
+                <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding Iban, UpdateSourceTrigger=PropertyChanged}" MaxLength="42" Margin="0,4,0,14" />
+                <Label Grid.Row="6" Grid.Column="3" Content="BIC:" />
+                <TextBox Grid.Row="6" Grid.Column="4" Text="{Binding Bic}" MaxLength="11" Margin="0,4,0,14" />
+
+                <Label Grid.Row="7" Grid.Column="0" Content="Роля *:" />
+                <StackPanel Grid.Row="7" Grid.Column="1" Grid.ColumnSpan="4" Orientation="Horizontal" Margin="0,4,0,14">
+                    <CheckBox Content="_Доставчик" IsChecked="{Binding IsSupplier}" />
+                    <CheckBox Content="К_лиент" IsChecked="{Binding IsCustomer}" Validation.ErrorTemplate="{StaticResource ValidationErrorTemplate}" />
+                </StackPanel>
+
+                <Label Grid.Row="8" Grid.Column="0" Content="Бележки:" VerticalAlignment="Top" />
+                <TextBox Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding Notes}" Height="70" TextWrapping="Wrap" AcceptsReturn="True"
+                         MaxLength="1000" VerticalContentAlignment="Top" />
+            </Grid>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

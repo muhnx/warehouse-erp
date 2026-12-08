@@ -39,3 +39,14 @@ public sealed record InventoryDto(
 
 /// <summary>Резултат от одобрението: номерата на създадените корекции.</summary>
 public sealed record InventoryApprovalResult(IReadOnlyList<string> CorrectionNumbers, decimal ShortageValue, decimal SurplusValue);
+
+public sealed record InventoryListItemDto(
+    long Id,
+    string? Number,
+    DateOnly DocumentDate,
+    long WarehouseId,
+    string WarehouseName,
+    InventoryScopeType ScopeType,
+    InventoryStage Stage,
+    bool IsBlindCount,
+    int LineCount);

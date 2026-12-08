@@ -4,29 +4,15 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels"
-        xmlns:views="clr-namespace:Warehouse.Desktop.Views"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance Type=vm:MainViewModel}"
         Title="{Binding WindowTitle}"
-        Width="1280" Height="760"
-        MinWidth="1024" MinHeight="640"
+        Width="1280" Height="720"
+        MinWidth="1024" MinHeight="600"
         WindowStartupLocation="CenterScreen"
         Background="{DynamicResource WindowBackgroundBrush}"
         Foreground="{DynamicResource TextBrush}"
         FontFamily="Segoe UI" FontSize="13">
-
-    <Window.Resources>
-        <!-- Връзка ViewModel → изглед (навигация от тип ViewModel-first). -->
-        <DataTemplate DataType="{x:Type vm:HomeViewModel}">
-            <views:HomeView />
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
-            <views:SettingsView />
-        </DataTemplate>
-        <DataTemplate DataType="{x:Type vm:HelpViewModel}">
-            <views:HelpView />
-        </DataTemplate>
-    </Window.Resources>
 
     <Window.InputBindings>
         <KeyBinding Key="F1" Command="{Binding OpenHelpCommand}" />
@@ -55,12 +41,19 @@
                        Margin="16,18,16,12"
                        FontSize="18" FontWeight="SemiBold"
                        Foreground="{DynamicResource MenuTextBrush}" />
-            <Button DockPanel.Dock="Bottom"
-                    Content="{Binding ThemeToggleText}"
-                    Command="{Binding ToggleThemeCommand}"
-                    ToolTip="Ctrl+T"
-                    Margin="16"
-                    Padding="8,6" />
+            <StackPanel DockPanel.Dock="Bottom" Margin="16">
+                <TextBlock Text="{Binding SignedInUser}"
+                           Foreground="{DynamicResource MenuTextBrush}"
+                           TextWrapping="Wrap" Margin="0,0,0,8"
+                           AutomationProperties.Name="Влязъл потребител" />
+                <Button Content="Смяна на _парола"
+                        Command="{Binding ChangePasswordCommand}"
+                        Padding="8,6" Margin="0,0,0,8" />
+                <Button Content="{Binding ThemeToggleText}"
+                        Command="{Binding ToggleThemeCommand}"
+                        ToolTip="Ctrl+T"
+                        Padding="8,6" Margin="0" />
+            </StackPanel>
             <ListBox ItemsSource="{Binding MenuItems}"
                      SelectedItem="{Binding SelectedMenuItem, Mode=TwoWay}"
                      ItemContainerStyle="{StaticResource MenuListItemStyle}"
@@ -79,18 +72,12 @@
 
         <!-- Работна област -->
         <Grid Grid.Column="1">
-            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="24">
-                <ContentControl Content="{Binding CurrentViewModel}" Focusable="False" />
-            </ScrollViewer>
+            <!-- Без външен ScrollViewer: всеки екран сам управлява превъртането, за да работи виртуализацията на таблиците. -->
+            <ContentControl Content="{Binding CurrentViewModel}" Focusable="False" Margin="20,16,20,16" />
 
             <!-- Индикатор за продължителна операция -->
-            <Border Background="{DynamicResource BusyOverlayBrush}"
-                    Visibility="{Binding CurrentViewModel.IsBusy, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}">
-                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <ProgressBar IsIndeterminate="True" Width="240" Height="6" />
-                    <TextBlock Text="Моля, изчакайте…" Margin="0,8,0,0" HorizontalAlignment="Center" />
-                </StackPanel>
-            </Border>
+            <ContentControl ContentTemplate="{StaticResource BusyOverlayTemplate}" Focusable="False"
+                            Visibility="{Binding CurrentViewModel.IsBusy, Converter={StaticResource BoolToVisibility}, FallbackValue=Collapsed}" />
         </Grid>
     </Grid>
 </Window>

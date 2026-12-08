@@ -1,0 +1,121 @@
+using System.Threading.Tasks;
+using CommunityToolkit.Mvvm.Input;
+using Warehouse.Application.Warehousing;
+using Warehouse.Desktop.Presentation;
+using Warehouse.Desktop.Services;
+using Warehouse.Domain.Enums;
+using Warehouse.Domain.Warehousing;
+
+namespace Warehouse.Desktop.ViewModels.Warehousing;
+
+/// <summary>Ново складово място (под избраното) или смяна на наименованието на съществуващо.</summary>
+public sealed partial class LocationEditorViewModel : DialogViewModelBase
+{
+    private readonly IWarehouseService _warehouses;
+    private long _warehouseId;
+    private long? _parentId;
+    private long? _locationId;
+    private long _version;
+    private string _code = string.Empty;
+    private string? _name;
+    private string _parentText = string.Empty;
+    private LocationLevel _level = LocationLevel.Zone;
+
+    public LocationEditorViewModel(ViewModelServices services, IWarehouseService warehouses)
+        : base(services)
+    {
+        _warehouses = warehouses;
+    }
+
+    public override string Title => IsRename ? "Наименование на складово място" : $"Ново място: {DisplayNames.Of(_level)}";
+
+    public override double PreferredWidth => 500;
+
+    public override double PreferredHeight => 330;
+
+    public bool IsRename => _locationId is not null;
+
+    public string ParentText
+    {
+        get => _parentText;
+        private set => SetProperty(ref _parentText, value);
+    }
+
+    public string Code
+    {
+        get => _code;
+        set
+        {
+            if (SetProperty(ref _code, value))
+            {
+                Validate();
+            }
+        }
+    }
+
+    public string? Name
+    {
+        get => _name;
+        set => SetProperty(ref _name, value);
+    }
+
+    public void Create(long warehouseId, long? parentId, string? parentFullCode, LocationLevel level)
+    {
+        _warehouseId = warehouseId;
+        _parentId = parentId;
+        _level = level;
+        ParentText = parentFullCode is null ? "(най-горно ниво – зона)" : parentFullCode;
+        Validate();
+        OnPropertyChanged(nameof(Title));
+    }
+
+    public void Rename(StorageLocationDto location)
+    {
+        System.ArgumentNullException.ThrowIfNull(location);
+        _locationId = location.Id;
+        _version = location.Version;
+        _level = location.Level;
+        _code = location.Code;
+        Name = location.Name;
+        ParentText = location.FullCode;
+        OnPropertyChanged(nameof(Code));
+        OnPropertyChanged(nameof(IsRename));
+        OnPropertyChanged(nameof(Title));
+    }
+
+    [RelayCommand]
+    private async Task SaveAsync()
+    {
+        string? name = string.IsNullOrWhiteSpace(Name) ? null : Name.Trim();
+        if (_locationId is long id)
+        {
+            if (await RunAsync(ct => _warehouses.RenameLocationAsync(id, _version, name, ct), Title).ConfigureAwait(true))
+            {
+                Close(true);
+            }
+
+            return;
+        }
+
+        Validate();
+        if (HasErrors)
+        {
+            Services.Dialogs.ShowWarning(FirstError ?? "Проверете въведените данни.");
+            return;
+        }
+
+        if (await RunAsync(ct => _warehouses.CreateLocationAsync(_warehouseId, _parentId, Code.Trim(), name, ct), Title).ConfigureAwait(true))
+        {
+            Close(true);
+        }
+    }
+
+    private void Validate()
+    {
+        Require(!IsRename && string.IsNullOrWhiteSpace(Code), nameof(Code), "Въведете код.");
+        if (!string.IsNullOrWhiteSpace(Code))
+        {
+            Require(Code.Trim().Length > StorageLocation.MaxCodeLength, nameof(Code), $"Кодът е до {StorageLocation.MaxCodeLength} знака.");
+        }
+    }
+}

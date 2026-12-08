@@ -79,6 +79,46 @@ internal sealed class InventoryService : IInventoryService
         return inventory.Id;
     }
 
+    public async Task<IReadOnlyList<InventoryListItemDto>> SearchAsync(long? warehouseId, bool includeFinished, CancellationToken cancellationToken = default)
+    {
+        UserAccess access = await _permissions.EnsureAsync(Code(Resources.Inventory, Operations.View), cancellationToken).ConfigureAwait(false);
+        await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+        IQueryable<InventoryDocument> query = context.InventoryDocuments.AsNoTracking();
+        if (warehouseId is long warehouse)
+        {
+            query = query.Where(i => i.WarehouseId == warehouse);
+        }
+
+        if (!includeFinished)
+        {
+            query = query.Where(i => i.Stage != InventoryStage.Closed && i.Stage != InventoryStage.Cancelled);
+        }
+
+        var rows = await query
+            .Join(context.StockDocuments, i => i.StockDocumentId, d => d.Id, (i, d) => new { Inventory = i, d.Number, d.DocumentDate })
+            .Join(context.Warehouses, x => x.Inventory.WarehouseId, w => w.Id, (x, w) => new
+            {
+                x.Inventory.Id,
+                x.Number,
+                x.DocumentDate,
+                x.Inventory.WarehouseId,
+                WarehouseName = w.Name,
+                x.Inventory.ScopeType,
+                x.Inventory.Stage,
+                x.Inventory.IsBlindCount,
+                LineCount = x.Inventory.Lines.Count,
+            })
+            .OrderByDescending(x => x.Id)
+            .Take(500)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+
+        return rows
+            .Where(r => access.CanAccessWarehouse(r.WarehouseId))
+            .Select(r => new InventoryListItemDto(r.Id, r.Number, r.DocumentDate, r.WarehouseId, r.WarehouseName, r.ScopeType, r.Stage, r.IsBlindCount, r.LineCount))
+            .ToList();
+    }
+
     public async Task<InventoryDto> GetAsync(long inventoryId, CancellationToken cancellationToken = default)
     {
         UserAccess access = await _permissions.EnsureAsync(Code(Resources.Inventory, Operations.View), cancellationToken).ConfigureAwait(false);

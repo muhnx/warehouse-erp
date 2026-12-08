@@ -1,0 +1,19 @@
+<UserControl x:Class="Warehouse.Desktop.Views.PromptView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels"
+             xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:PromptViewModel}">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Message}" TextWrapping="Wrap" Margin="0,0,0,8" />
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+            <Button Content="_Потвърди" Command="{Binding OkCommand}" IsDefault="True" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
+            <Button Content="_Отказ" Command="{Binding CancelCommand}" IsCancel="True" Margin="0" />
+        </StackPanel>
+        <TextBox Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}" MaxLength="500" TextWrapping="Wrap" AcceptsReturn="True"
+                 VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto" b:FocusOnLoad.IsEnabled="True" />
+    </DockPanel>
+</UserControl>

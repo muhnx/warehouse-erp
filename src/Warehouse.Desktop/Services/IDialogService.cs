@@ -11,4 +11,7 @@ public interface IDialogService
 
     /// <summary>Потвърждение за рискова операция. Бутонът по подразбиране е „Не“.</summary>
     bool Confirm(string message, string title = "Потвърждение");
+
+    /// <summary>Избор на файл за отваряне. Връща пълния път или null при отказ.</summary>
+    string? OpenFile(string title, string filter);
 }

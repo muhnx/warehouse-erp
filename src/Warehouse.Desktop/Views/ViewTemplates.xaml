@@ -1,0 +1,88 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels"
+                    xmlns:vmCatalog="clr-namespace:Warehouse.Desktop.ViewModels.Catalog"
+                    xmlns:vmPartners="clr-namespace:Warehouse.Desktop.ViewModels.Partners"
+                    xmlns:vmWarehousing="clr-namespace:Warehouse.Desktop.ViewModels.Warehousing"
+                    xmlns:vmDocuments="clr-namespace:Warehouse.Desktop.ViewModels.Documents"
+                    xmlns:vmInventory="clr-namespace:Warehouse.Desktop.ViewModels.Inventory"
+                    xmlns:vmSecurity="clr-namespace:Warehouse.Desktop.ViewModels.Security"
+                    xmlns:views="clr-namespace:Warehouse.Desktop.Views"
+                    xmlns:catalog="clr-namespace:Warehouse.Desktop.Views.Catalog"
+                    xmlns:partners="clr-namespace:Warehouse.Desktop.Views.Partners"
+                    xmlns:warehousing="clr-namespace:Warehouse.Desktop.Views.Warehousing"
+                    xmlns:documents="clr-namespace:Warehouse.Desktop.Views.Documents"
+                    xmlns:inventory="clr-namespace:Warehouse.Desktop.Views.Inventory"
+                    xmlns:security="clr-namespace:Warehouse.Desktop.Views.Security">
+    <!--
+        Връзка ViewModel → изглед за навигацията (ViewModel-first) и за модалните прозорци.
+        Намира се извън Themes/, защото ThemeService подменя речниците на темите.
+    -->
+
+    <!-- Екрани от основното меню -->
+    <DataTemplate DataType="{x:Type vm:HomeViewModel}">
+        <views:HomeView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+        <views:SettingsView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vm:HelpViewModel}">
+        <views:HelpView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmCatalog:ProductListViewModel}">
+        <catalog:ProductListView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmPartners:PartnerListViewModel}">
+        <partners:PartnerListView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmWarehousing:WarehouseListViewModel}">
+        <warehousing:WarehouseListView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmDocuments:DeliveriesViewModel}">
+        <documents:DocumentListView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmDocuments:IssuesViewModel}">
+        <documents:DocumentListView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmDocuments:TransfersViewModel}">
+        <documents:DocumentListView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmInventory:InventoryListViewModel}">
+        <inventory:InventoryListView />
+    </DataTemplate>
+
+    <!-- Модални прозорци -->
+    <DataTemplate DataType="{x:Type vm:PromptViewModel}">
+        <views:PromptView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmSecurity:LoginViewModel}">
+        <security:LoginView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmSecurity:ChangePasswordViewModel}">
+        <security:ChangePasswordView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmCatalog:ProductEditorViewModel}">
+        <catalog:ProductEditorView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmCatalog:ProductPickerViewModel}">
+        <catalog:ProductPickerView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmPartners:PartnerEditorViewModel}">
+        <partners:PartnerEditorView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmWarehousing:WarehouseEditorViewModel}">
+        <warehousing:WarehouseEditorView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmWarehousing:LocationEditorViewModel}">
+        <warehousing:LocationEditorView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmDocuments:DocumentEditorViewModel}">
+        <documents:DocumentEditorView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmInventory:InventoryCreateViewModel}">
+        <inventory:InventoryCreateView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmInventory:InventoryEditorViewModel}">
+        <inventory:InventoryEditorView />
+    </DataTemplate>
+</ResourceDictionary>

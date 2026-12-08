@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main", "stage-*" ]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    # WPF изисква Windows: тук се компилира и XAML-ът и се пускат всички тестове.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: dotnet restore WarehouseErp.sln
+
+      - name: Build
+        run: dotnet build WarehouseErp.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test --solution WarehouseErp.sln --configuration Release --no-build

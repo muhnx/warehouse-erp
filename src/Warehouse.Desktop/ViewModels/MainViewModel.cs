@@ -2,38 +2,64 @@ using System;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Warehouse.Application.Security;
 using Warehouse.Desktop.Navigation;
 using Warehouse.Desktop.Services;
+using Warehouse.Desktop.ViewModels.Catalog;
+using Warehouse.Desktop.ViewModels.Documents;
+using Warehouse.Desktop.ViewModels.Inventory;
+using Warehouse.Desktop.ViewModels.Partners;
+using Warehouse.Desktop.ViewModels.Security;
+using Warehouse.Desktop.ViewModels.Warehousing;
+using static Warehouse.Domain.Security.PermissionCatalog;
 
 namespace Warehouse.Desktop.ViewModels;
 
+/// <summary>Основен прозорец: меню според правата, навигация, влязъл потребител, тема и смяна на парола.</summary>
 public sealed partial class MainViewModel : ObservableObject
 {
     private readonly INavigationService _navigation;
     private readonly IThemeService _themeService;
     private readonly IErrorHandler _errorHandler;
+    private readonly IPermissionService _permissions;
+    private readonly IWindowService _windows;
+    private readonly CurrentUserContext _session;
+    private readonly Func<ChangePasswordViewModel> _changePasswordFactory;
     private MenuItemViewModel? _selectedMenuItem;
 
-    public MainViewModel(INavigationService navigation, IThemeService themeService, IErrorHandler errorHandler)
+    public MainViewModel(
+        INavigationService navigation,
+        IThemeService themeService,
+        IErrorHandler errorHandler,
+        IPermissionService permissions,
+        IWindowService windows,
+        CurrentUserContext session,
+        Func<ChangePasswordViewModel> changePasswordFactory)
     {
         _navigation = navigation;
         _themeService = themeService;
         _errorHandler = errorHandler;
+        _permissions = permissions;
+        _windows = windows;
+        _session = session;
+        _changePasswordFactory = changePasswordFactory;
         _navigation.PropertyChanged += OnNavigationChanged;
 
         MenuItems = new ObservableCollection<MenuItemViewModel>
         {
             new(1, "Начало", typeof(HomeViewModel)),
-            new(2, "Артикули", null, PlannedFor(4)),
-            new(3, "Контрагенти", null, PlannedFor(4)),
-            new(4, "Складове", null, PlannedFor(4)),
-            new(5, "Доставки", null, PlannedFor(4)),
-            new(6, "Изписвания", null, PlannedFor(4)),
-            new(7, "Трансфери", null, PlannedFor(4)),
-            new(8, "Инвентаризации", null, PlannedFor(4)),
+            new(2, "Артикули", typeof(ProductListViewModel), null, Code(Resources.Products, Operations.View)),
+            new(3, "Контрагенти", typeof(PartnerListViewModel), null, Code(Resources.Partners, Operations.View)),
+            new(4, "Складове", typeof(WarehouseListViewModel), null, Code(Resources.Warehouses, Operations.View)),
+            new(5, "Доставки", typeof(DeliveriesViewModel), null, Code(Resources.Receipts, Operations.View)),
+            new(6, "Изписвания", typeof(IssuesViewModel), null,
+                Code(Resources.Issues, Operations.View), Code(Resources.Reservations, Operations.View), Code(Resources.Corrections, Operations.View)),
+            new(7, "Трансфери", typeof(TransfersViewModel), null, Code(Resources.Transfers, Operations.View)),
+            new(8, "Инвентаризации", typeof(InventoryListViewModel), null, Code(Resources.Inventory, Operations.View)),
             new(9, "Справки", null, PlannedFor(6)),
             new(10, "Потребители", null, PlannedFor(7)),
             new(11, "Журнал", null, PlannedFor(7)),
@@ -50,6 +76,9 @@ public sealed partial class MainViewModel : ObservableObject
     public ViewModelBase? CurrentViewModel => _navigation.CurrentViewModel;
 
     public string ThemeToggleText => _themeService.CurrentTheme == AppTheme.Light ? "Тъмна тема" : "Светла тема";
+
+    /// <summary>Влезлият потребител, показван в долната част на менюто.</summary>
+    public string SignedInUser => _session.UserName is null ? string.Empty : $"{_session.FullName} ({_session.UserName})";
 
     public MenuItemViewModel? SelectedMenuItem
     {
@@ -68,41 +97,33 @@ public sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>Отваря началния екран след показване на прозореца.</summary>
-    public Task InitializeAsync()
+    /// <summary>Прилага правата към менюто и отваря началния екран след вход.</summary>
+    public async Task InitializeAsync()
     {
+        try
+        {
+            UserAccess access = await _permissions.GetAccessAsync(CancellationToken.None).ConfigureAwait(true);
+            foreach (MenuItemViewModel item in MenuItems)
+            {
+                item.ApplyAccess(access);
+            }
+        }
+        catch (Exception ex)
+        {
+            _errorHandler.Handle(ex, "Зареждане на правата");
+        }
+
+        OnPropertyChanged(nameof(SignedInUser));
         _selectedMenuItem = MenuItems[0];
         OnPropertyChanged(nameof(SelectedMenuItem));
-        return _navigation.NavigateToAsync<HomeViewModel>();
+        await _navigation.NavigateToAsync<HomeViewModel>().ConfigureAwait(true);
     }
 
     [RelayCommand]
-    private Task NavigateAsync(MenuItemViewModel? item)
-    {
-        if (item?.ViewModelType is null)
-        {
-            return Task.CompletedTask;
-        }
+    private Task NavigateAsync(MenuItemViewModel? item) =>
+        item is { IsAvailable: true, ViewModelType: { } type } ? _navigation.NavigateToAsync(type) : Task.CompletedTask;
 
-        if (item.ViewModelType == typeof(HomeViewModel))
-        {
-            return _navigation.NavigateToAsync<HomeViewModel>();
-        }
-
-        if (item.ViewModelType == typeof(SettingsViewModel))
-        {
-            return _navigation.NavigateToAsync<SettingsViewModel>();
-        }
-
-        if (item.ViewModelType == typeof(HelpViewModel))
-        {
-            return _navigation.NavigateToAsync<HelpViewModel>();
-        }
-
-        throw new InvalidOperationException($"Няма регистрирана навигация за {item.ViewModelType.Name}.");
-    }
-
-    /// <summary>Избор на меню по пореден номер (Ctrl+1 … Ctrl+0).</summary>
+    /// <summary>Избор на меню по пореден номер (Ctrl+1 … Ctrl+9).</summary>
     [RelayCommand]
     private void SelectMenuByNumber(string? number)
     {
@@ -120,6 +141,13 @@ public sealed partial class MainViewModel : ObservableObject
 
     [RelayCommand]
     private void OpenHelp() => SelectMenuByNumber("14");
+
+    [RelayCommand]
+    private void ChangePassword()
+    {
+        // Диалогът сам показва потвърждение при успешна смяна.
+        _windows.ShowDialog(_changePasswordFactory());
+    }
 
     [RelayCommand]
     private async Task ToggleThemeAsync()
