@@ -33,6 +33,9 @@ internal sealed class DatabaseSeeder
         ("м2", "Квадратен метър", 2),
         ("м3", "Кубичен метър", 3),
         ("оп", "Опаковка", 0),
+        ("каш", "Кашон", 0),
+        ("пак", "Пакет", 0),
+        ("пал", "Палет", 0),
     };
 
     internal static readonly IReadOnlyList<(string Code, string Name, decimal Rate)> TaxGroups = new[]

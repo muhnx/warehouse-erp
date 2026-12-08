@@ -43,7 +43,7 @@
                             <DataGridTextColumn Header="Активен" Binding="{Binding IsActive, Converter={StaticResource DisplayName}}" Width="70" />
                             <DataGridTextColumn Header="Заключен" Binding="{Binding IsLockedOut, Converter={StaticResource DisplayName}}" Width="75" />
                             <DataGridTextColumn Header="Смяна на парола" Binding="{Binding MustChangePassword, Converter={StaticResource DisplayName}}" Width="110" />
-                            <DataGridTextColumn Header="Последен вход" Binding="{Binding LastLoginUtc, Converter={StaticResource UtcToLocal}, StringFormat=g}" Width="140" />
+                            <DataGridTextColumn Header="Последен вход" Binding="{Binding LastLoginUtc, Converter={StaticResource UtcToLocal}}" Width="140" />
                         </DataGrid.Columns>
                     </DataGrid>
                 </DockPanel>

@@ -61,7 +61,7 @@
             <DataGrid Grid.Column="0" ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" b:GridColumn.Columns="{Binding Columns}"
                       b:GridColumn.GroupBy="{Binding GroupByPath}" AutomationProperties.Name="Журнал">
                 <DataGrid.Columns>
-                    <DataGridTextColumn b:GridColumn.Key="time" Header="Дата и час" Binding="{Binding OccurredAtUtc, Converter={StaticResource UtcToLocal}, StringFormat='dd.MM.yyyy HH:mm:ss'}" Width="140" />
+                    <DataGridTextColumn b:GridColumn.Key="time" Header="Дата и час" Binding="{Binding OccurredAtUtc, Converter={StaticResource UtcToLocal}, ConverterParameter='dd.MM.yyyy HH:mm:ss'}" Width="140" />
                     <DataGridTextColumn b:GridColumn.Key="user" Header="Потребител" Binding="{Binding UserName}" Width="110" />
                     <DataGridTextColumn b:GridColumn.Key="action" Header="Операция" Binding="{Binding Action}" Width="150" />
                     <DataGridTextColumn b:GridColumn.Key="entity" Header="Обект" Binding="{Binding EntityType}" Width="120" />
@@ -83,7 +83,7 @@
                         <StackPanel>
                             <TextBlock Text="{Binding Action}" Style="{StaticResource SectionTitleStyle}" />
                             <TextBlock Text="Дата и час" Style="{StaticResource LabelTextStyle}" />
-                            <TextBlock Text="{Binding OccurredAtUtc, Converter={StaticResource UtcToLocal}, StringFormat='dd.MM.yyyy HH:mm:ss'}" Style="{StaticResource ValueTextStyle}" />
+                            <TextBlock Text="{Binding OccurredAtUtc, Converter={StaticResource UtcToLocal}, ConverterParameter='dd.MM.yyyy HH:mm:ss'}" Style="{StaticResource ValueTextStyle}" />
                             <TextBlock Text="Потребител" Style="{StaticResource LabelTextStyle}" />
                             <TextBlock Text="{Binding UserName}" Style="{StaticResource ValueTextStyle}" />
                             <TextBlock Text="Обект и идентификатор" Style="{StaticResource LabelTextStyle}" />

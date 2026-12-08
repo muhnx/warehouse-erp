@@ -168,7 +168,7 @@ internal sealed class StockPostingService : IStockPostingService
     internal async Task<StockLedger> CreateLedgerAsync(IWarehouseDbContext context, UserAccess access, bool bypassInventoryLock, CancellationToken cancellationToken)
     {
         Dictionary<string, string> settings = await context.ApplicationSettings
-            .Where(s => s.Key == SettingKeys.ValuationMethod || s.Key == SettingKeys.AllowNegativeStock)
+            .Where(s => s.Key == SettingKeys.ValuationMethod || s.Key == SettingKeys.AllowNegativeStock || s.Key == SettingKeys.ReservationValidityDays)
             .ToDictionaryAsync(s => s.Key, s => s.Value, StringComparer.Ordinal, cancellationToken)
             .ConfigureAwait(false);
         ValuationMethod method = Enum.TryParse(Setting(settings, SettingKeys.ValuationMethod), ignoreCase: true, out ValuationMethod parsed)
@@ -176,7 +176,12 @@ internal sealed class StockPostingService : IStockPostingService
             : ValuationMethod.WeightedAverage;
         bool negativeEnabled = bool.TryParse(Setting(settings, SettingKeys.AllowNegativeStock), out bool enabled) && enabled;
         bool allowNegative = negativeEnabled && (access.AllowNegativeStock || access.Has(Code(Resources.Stock, Operations.AllowNegative)));
-        return new StockLedger(context, method, _timeProvider.GetUtcNow().UtcDateTime, allowNegative, bypassInventoryLock);
+        DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
+        int validityDays = int.TryParse(Setting(settings, SettingKeys.ReservationValidityDays), NumberStyles.Integer, CultureInfo.InvariantCulture, out int days) ? days : 0;
+        return new StockLedger(context, method, nowUtc, allowNegative, bypassInventoryLock)
+        {
+            ReservationExpiresAtUtc = validityDays > 0 ? nowUtc.AddDays(validityDays) : null,
+        };
     }
 
     private static async Task EnsurePeriodOpenAsync(IWarehouseDbContext context, DateOnly documentDate, CancellationToken cancellationToken)

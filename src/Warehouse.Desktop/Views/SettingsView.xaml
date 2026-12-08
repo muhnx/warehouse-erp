@@ -25,6 +25,19 @@
                 </StackPanel>
             </Border>
 
+            <Border Style="{StaticResource CardStyle}" IsEnabled="{Binding CanManageSettings}">
+                <StackPanel>
+                    <TextBlock Text="Складови настройки" Style="{StaticResource SectionTitleStyle}" />
+                    <StackPanel Orientation="Horizontal">
+                        <Label Content="_Валидност на резервациите (дни):" Target="{Binding ElementName=ReservationDaysBox}"
+                               Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                        <TextBox x:Name="ReservationDaysBox" Width="80" Text="{Binding ReservationValidityDays, UpdateSourceTrigger=PropertyChanged}" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="0 – резервациите са без срок. При стойност над 0 новите резервации изтичат след посочените дни и количеството се освобождава автоматично (при стартиране и на всеки 15 минути). Изисква право „Управление на настройките“." />
+                </StackPanel>
+            </Border>
+
             <Button Content="_Запис" Command="{Binding SaveCommand}" IsDefault="True"
                     Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" />
         </StackPanel>

@@ -14,6 +14,11 @@ using Warehouse.Domain.Enums;
 using Warehouse.Domain.Security;
 using static Warehouse.Domain.Security.PermissionCatalog;
 
+// Изразите с ToLower() в LINQ заявките не се изпълняват в .NET, а се превеждат до SQL функцията lower(),
+// която инфраструктурата подменя с версия по инвариантната култура. Затова CA1304/CA1311/CA1862 не са приложими
+// (Contains с StringComparison не се превежда до SQL).
+#pragma warning disable CA1304, CA1311, CA1862
+
 namespace Warehouse.Application.Catalog;
 
 internal sealed class ProductService : IProductService
@@ -67,22 +72,24 @@ internal sealed class ProductService : IProductService
 
         if (!string.IsNullOrWhiteSpace(search.Manufacturer))
         {
-            string manufacturer = search.Manufacturer.Trim();
-            query = query.Where(p => p.Manufacturer != null && p.Manufacturer.Contains(manufacturer));
+            string manufacturer = search.Manufacturer.Trim().ToLowerInvariant();
+            query = query.Where(p => p.Manufacturer != null && p.Manufacturer.ToLower().Contains(manufacturer));
         }
 
         if (!string.IsNullOrWhiteSpace(search.Text))
         {
-            string text = search.Text.Trim();
-            string normalized = Codes.Normalize(text);
+            string text = search.Text.Trim().ToLowerInvariant();
+            string normalized = Codes.Normalize(search.Text.Trim());
+            // ToLower() се превежда до lower(), който инфраструктурата подменя с версия за целия Unicode (и кирилица).
             query = query.Where(p =>
                 p.NormalizedCode.Contains(normalized)
-                || p.Name.Contains(text)
-                || (p.CatalogNumber != null && p.CatalogNumber.Contains(text))
-                || (p.Manufacturer != null && p.Manufacturer.Contains(text))
-                || context.ProductBarcodes.Any(b => b.ProductId == p.Id && b.Code.Contains(text))
-                || context.Batches.Any(b => b.ProductId == p.Id && b.BatchNumber.Contains(text))
-                || context.SerialNumbers.Any(s => s.ProductId == p.Id && s.Serial.Contains(text)));
+                || p.Name.ToLower().Contains(text)
+                || (p.ShortName != null && p.ShortName.ToLower().Contains(text))
+                || (p.CatalogNumber != null && p.CatalogNumber.ToLower().Contains(text))
+                || (p.Manufacturer != null && p.Manufacturer.ToLower().Contains(text))
+                || context.ProductBarcodes.Any(b => b.ProductId == p.Id && b.Code.ToLower().Contains(text))
+                || context.Batches.Any(b => b.ProductId == p.Id && b.BatchNumber.ToLower().Contains(text))
+                || context.SerialNumbers.Any(s => s.ProductId == p.Id && s.Serial.ToLower().Contains(text)));
         }
 
         int total = await query.CountAsync(cancellationToken).ConfigureAwait(false);

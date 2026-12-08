@@ -20,6 +20,12 @@ namespace Warehouse.Tests.Infrastructure;
 
 public sealed class DatabaseSchemaTests
 {
+    /// <summary>Мерните единици, изброени в т. 4 от заданието.</summary>
+    private static readonly string[] RequiredUnits =
+    {
+        "Брой", "Килограм", "Грам", "Литър", "Метър", "Квадратен метър", "Кубичен метър", "Кашон", "Пакет", "Палет",
+    };
+
     [Fact]
     public async Task Initialize_NewDatabase_SeedsReferenceData()
     {
@@ -35,7 +41,13 @@ public sealed class DatabaseSchemaTests
         Assert.Equal(
             SystemRoles.All.Select(r => r.Name).OrderBy(n => n),
             (await context.Roles.Where(r => r.IsSystem).Select(r => r.Name).ToListAsync(ct)).OrderBy(n => n));
-        Assert.Equal(10, await context.UnitsOfMeasure.CountAsync(ct));
+        Assert.Equal(13, await context.UnitsOfMeasure.CountAsync(ct));
+        string[] units = (await context.UnitsOfMeasure.Select(u => u.Name).ToListAsync(ct)).ToArray();
+        foreach (string required in RequiredUnits)
+        {
+            Assert.Contains(required, units);
+        }
+
         Assert.Equal(3, await context.TaxGroups.CountAsync(ct));
         Assert.True(await context.ProductCategories.AnyAsync(ct));
 

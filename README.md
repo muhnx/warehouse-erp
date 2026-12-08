@@ -6,11 +6,11 @@ Microsoft.Extensions.DependencyInjection / Logging / Configuration, Serilog (ф�
 
 Проектният документ [docs/stage-1-analysis-and-design.md](docs/stage-1-analysis-and-design.md) (Етап 1) описва изискванията, архитектурата, модела на базата и бизнес правилата.
 
-## Текущо състояние: Етап 7 – сигурност и журнал
+## Текущо състояние: Етап 8 – тестове
 
 | Готово | Предстои |
 | --- | --- |
-| Solution с 5 проекта и Clean Architecture, DI, логване, навигация, теми (Етап 2) | Етапи 8 и 9 |
+| Solution с 5 проекта и Clean Architecture, DI, логване, навигация, теми (Етап 2) | Етап 9 |
 | Домейн модел и база: 33 таблици, тригери, `Version`, PBKDF2 хеширане, начални данни (Етап 3) | |
 | Складови операции, остойностяване, партиди, серийни номера, резервации, инвентаризация (Етап 4) | |
 | Вход със заключване след неуспешни опити и задължителна смяна на първоначалната парола (Етап 5) | |
@@ -23,6 +23,7 @@ Microsoft.Extensions.DependencyInjection / Logging / Configuration, Serilog (ф�
 | Потребители, роли и права по операции, достъп по складове, нулиране на парола, отключване, политика за вход (Етап 7) | |
 | Журнал с филтри, подробности и проверка на веригата от контролни суми; одит на настройките (Етап 7) | |
 | Ръчно, автоматично (при затваряне и по график) архивиране, лимит, проверка и възстановяване със защитен архив (Етап 7) | |
+| 263 модулни и интеграционни теста, покритие в CI, 6 открити и коригирани дефекта (Етап 8) | |
 | 189 автоматизирани теста; CI на Windows (GitHub Actions) | |
 
 ## Изисквания
@@ -106,6 +107,42 @@ dotnet ef migrations script --idempotent --project src/Warehouse.Infrastructure 
    за да видите диалога за миграция със защитен архив) и стартирайте `dotnet run --project src/Warehouse.Desktop`.
    Отворете базата с DB Browser for SQLite: таблиците `Users`, `Roles`, `Permissions`, `UnitsOfMeasure`,
    `TaxGroups`, `Warehouses` и `ProductCategories` съдържат началните данни.
+
+## Как да проверите Етап 8
+
+```powershell
+dotnet test --solution WarehouseErp.sln                         # всички тестове (под Windows)
+dotnet test --project tests/Warehouse.Tests                     # без WPF, работи и под Linux/macOS
+dotnet test --project tests/Warehouse.Tests --coverlet --coverlet-output-format cobertura `
+  --coverlet-include "[Warehouse.Domain]*" "[Warehouse.Application]*" "[Warehouse.Infrastructure]*" `
+  --coverlet-exclude "[Warehouse.Infrastructure]Warehouse.Infrastructure.Persistence.Migrations.*"
+```
+
+Отчетът за покритието е в `tests/Warehouse.Tests/bin/Debug/net10.0/TestResults/*.cobertura.xml`. CI изпълнява същото
+за цялото решение и качва отчетите като артефакт `coverage`.
+
+* **`Warehouse.Tests`** – 252 теста (xUnit v3, Arrange–Act–Assert). Интеграционните тестове работят с истинска SQLite база
+  във временен файл, със същите миграции, тригери и начални данни, и с фалшив часовник (`FakeTimeProvider`).
+  Покриват всички случаи от раздел 20: приемане, изписване, забрана за отрицателна наличност, трансфер, преместване,
+  резервиране и освобождаване, FIFO, FEFO, среднопретеглена цена, партиди, серийни номера, срокове, приключване,
+  повторно приключване, сторниране, инвентаризационна разлика, права, уникалност и транзакционно отменяне.
+  Освен тях: брак и повредена наличност, връщания, корекции, мерни единици, паралелно приключване, всичките 23 справки
+  (стойностите им се проверяват), търсене на кирилица и латиница, импорт, етикети, архивиране, журнал и архитектурни правила.
+* **`Warehouse.Desktop.Tests`** – 11 теста на ViewModel класовете и конверторите с фалшиви услуги (без прозорци).
+  Проектът е `net10.0-windows`, затова под Linux само се компилира, а се изпълнява в CI под Windows.
+* **Покритие** (`Warehouse.Tests`, без миграциите): 85% от редовете и 69% от разклоненията
+  (Domain 83%, Application 84%, Infrastructure 92%).
+
+### Дефекти, открити и коригирани в Етап 8
+
+1. Липсваха мерните единици кашон, пакет и палет, които спецификацията изисква в началните данни.
+2. Излишъкът от корекция се остойностяваше по доставната цена на артикула, а не по текущата средна цена.
+3. Търсенето различаваше малки и главни букви, а за кирилица не намираше нищо при различен регистър. SQLite сравнява
+   регистъра само за ASCII, затова `lower`/`upper` се заменят за всяка връзка с .NET версии (`SqlitePragmaInterceptor`).
+4. Уникалността на кода на мерна единица също зависеше от регистъра.
+5. Резервациите нямаха срок: той не се задаваше, а изтичането никога не се стартираше. Добавена е настройка
+   „Срок на резервациите (дни)“ (0 = без срок); изтеклите резервации се освобождават при вход и на всеки 15 минути.
+6. В „Потребители“, „Архивиране“ и „Журнал“ форматът на датите се пренебрегваше (`StringFormat` върху низ от конвертор).
 
 ## Как да проверите Етап 7
 
@@ -280,7 +317,7 @@ dotnet ef migrations script --idempotent --project src/Warehouse.Infrastructure 
 | CommunityToolkit.Mvvm | MIT |
 | Serilog.Extensions.Hosting, Serilog.Sinks.File | Apache 2.0 |
 | xunit.v3, xunit.runner.visualstudio | Apache 2.0 |
-| Microsoft.NET.Test.Sdk, coverlet.collector | MIT |
+| Microsoft.NET.Test.Sdk, coverlet.MTP | MIT |
 | NetArchTest.eNhancedEdition | MIT |
 | Microsoft.Extensions.TimeProvider.Testing | MIT |
 | CsvHelper 33.1.0 | MS-PL / Apache 2.0 |

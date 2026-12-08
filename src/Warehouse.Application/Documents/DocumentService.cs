@@ -18,6 +18,11 @@ using Warehouse.Domain.Stock;
 using Warehouse.Domain.Warehousing;
 using static Warehouse.Domain.Security.PermissionCatalog;
 
+// Изразите с ToLower() в LINQ заявките не се изпълняват в .NET, а се превеждат до SQL функцията lower(),
+// която инфраструктурата подменя с версия по инвариантната култура. Затова CA1304/CA1311/CA1862 не са приложими
+// (Contains с StringComparison не се превежда до SQL).
+#pragma warning disable CA1304, CA1311, CA1862
+
 namespace Warehouse.Application.Documents;
 
 internal sealed class DocumentService : IDocumentService
@@ -90,10 +95,10 @@ internal sealed class DocumentService : IDocumentService
 
         if (!string.IsNullOrWhiteSpace(search.Text))
         {
-            string text = search.Text.Trim();
-            query = query.Where(d => (d.Number != null && d.Number.Contains(text))
-                || (d.ExternalNumber != null && d.ExternalNumber.Contains(text))
-                || (d.Notes != null && d.Notes.Contains(text)));
+            string text = search.Text.Trim().ToLowerInvariant();
+            query = query.Where(d => (d.Number != null && d.Number.ToLower().Contains(text))
+                || (d.ExternalNumber != null && d.ExternalNumber.ToLower().Contains(text))
+                || (d.Notes != null && d.Notes.ToLower().Contains(text)));
         }
 
         int total = await query.CountAsync(cancellationToken).ConfigureAwait(false);
@@ -548,8 +553,8 @@ internal sealed class DocumentService : IDocumentService
             return product.SalePrice * factor;
         }
 
-        bool purchaseLike = document.Type is DocumentType.WarehouseReceipt or DocumentType.SupplierDelivery or DocumentType.InternalReceipt
-            || (document.Type == DocumentType.StockCorrection && line.Direction == MovementDirection.In);
+        // Корекция в плюс без въведена цена се остойностява по текущата средна себестойност при приключването (0 = „по себестойност“).
+        bool purchaseLike = document.Type is DocumentType.WarehouseReceipt or DocumentType.SupplierDelivery or DocumentType.InternalReceipt;
         return purchaseLike ? product.PurchasePrice * factor : 0m;
     }
 

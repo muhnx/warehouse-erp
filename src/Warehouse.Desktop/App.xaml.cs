@@ -17,6 +17,7 @@ using Warehouse.Application.Abstractions;
 using Warehouse.Desktop.Navigation;
 using Warehouse.Desktop.Services;
 using Warehouse.Application.Authentication;
+using Warehouse.Application.Stock;
 using Warehouse.Desktop.ViewModels;
 using Warehouse.Desktop.ViewModels.Catalog;
 using Warehouse.Desktop.ViewModels.Documents;
@@ -79,6 +80,7 @@ public partial class App : System.Windows.Application
             window.Show();
 
             await _host.Services.GetRequiredService<MainViewModel>().InitializeAsync().ConfigureAwait(true);
+            await RunPeriodicTasksAsync().ConfigureAwait(true);
             StartBackupSchedule();
         }
         catch (Exception ex)
@@ -99,7 +101,7 @@ public partial class App : System.Windows.Application
     }
 
     /// <summary>
-    /// Проверява на всеки 15 минути дали е време за автоматичен архив по график (настройка „на всеки N часа“).
+    /// На всеки 15 минути освобождава изтеклите резервации и проверява дали е време за автоматичен архив по график.
     /// </summary>
     private void StartBackupSchedule()
     {
@@ -108,7 +110,10 @@ public partial class App : System.Windows.Application
         _backupTimer.Start();
     }
 
-    private async void OnBackupTimerTick(object? sender, EventArgs e)
+    private async void OnBackupTimerTick(object? sender, EventArgs e) => await RunPeriodicTasksAsync().ConfigureAwait(true);
+
+    /// <summary>Освобождава изтеклите резервации и прави архив по график, ако е време. Грешките само се записват в дневника.</summary>
+    private async Task RunPeriodicTasksAsync()
     {
         if (_scheduledBackupRunning || _host is null)
         {
@@ -116,6 +121,17 @@ public partial class App : System.Windows.Application
         }
 
         _scheduledBackupRunning = true;
+        ILogger? logger = _host.Services.GetService<ILoggerFactory>()?.CreateLogger("Scheduler");
+        try
+        {
+            IStockQueryService stock = _host.Services.GetRequiredService<IStockQueryService>();
+            await Task.Run(() => stock.ExpireReservationsAsync(CancellationToken.None)).ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            logger?.LogError(ex, "Изтеклите резервации не бяха освободени");
+        }
+
         try
         {
             Warehouse.Application.Backups.IBackupService backups = _host.Services.GetRequiredService<Warehouse.Application.Backups.IBackupService>();
@@ -123,8 +139,8 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex)
         {
-            // Неуспешният автоматичен архив не прекъсва работата; записва се в лога и се опитва отново при следващата проверка.
-            _host.Services.GetService<ILoggerFactory>()?.CreateLogger("Backup").LogError(ex, "Автоматичният архив по график не беше създаден");
+            // Неуспешният автоматичен архив не прекъсва работата; опитва се отново при следващата проверка.
+            logger?.LogError(ex, "Автоматичният архив по график не беше създаден");
         }
         finally
         {

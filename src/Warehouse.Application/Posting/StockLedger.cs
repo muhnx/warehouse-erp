@@ -40,6 +40,9 @@ internal sealed class StockLedger
 
     public bool BypassInventoryLock { get; }
 
+    /// <summary>Срок на новите резервации според настройката за валидност; null – без срок.</summary>
+    public DateTime? ReservationExpiresAtUtc { get; init; }
+
     public async Task<StockBalance> GetOrCreateBalanceAsync(StockKey key, CancellationToken cancellationToken)
     {
         StockBalance? balance = await _context.StockBalances
