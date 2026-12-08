@@ -31,14 +31,20 @@ jobs:
         shell: bash
         run: >-
           dotnet test --solution WarehouseErp.sln --configuration Release --no-build
+          --results-directory "$GITHUB_WORKSPACE/TestResults"
           --coverlet --coverlet-output-format cobertura
           --coverlet-include "[Warehouse.Domain]*" "[Warehouse.Application]*" "[Warehouse.Infrastructure]*" "[Warehouse.Desktop]*"
           --coverlet-exclude "[Warehouse.Infrastructure]Warehouse.Infrastructure.Persistence.Migrations.*"
+
+      - name: List coverage files
+        if: always()
+        shell: bash
+        run: find . -name "coverage*.xml" -not -path "./.git/*"
 
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: coverage
-          path: tests/*/bin/Release/*/TestResults/*.xml
+          path: TestResults/*.xml
           if-no-files-found: error
