@@ -146,6 +146,27 @@ function Test-LoginScreen {
     Assert-True ([bool]$change) 'Входът с началната парола отваря задължителната смяна на паролата'
     if ($change) {
         Save-WindowScreenshot -Window $change -Path (Join-Path $Folder 'change-password.png')
+        foreach ($id in 'CurrentBox', 'NewBox', 'ConfirmBox') {
+            $box = Find-Child $change ($automation::AutomationIdProperty) $id
+            $box.SetFocus()
+            if ($id -eq 'CurrentBox') { [System.Windows.Forms.SendKeys]::SendWait('Admin12345!') } else { [System.Windows.Forms.SendKeys]::SendWait('NewPass2026x') }
+        }
+        $save = Find-Child $change ($automation::NameProperty) 'Запис'
+        $save.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+        $main = Find-AppWindow -ProcessId $Process.Id -Name 'Складова информационна система 1.0.0' -TimeoutSeconds 30
+        Write-Host "  main window: $([bool]$main)"
+        if ($main) {
+            Start-Sleep -Seconds 3
+            $main.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).SetWindowVisualState([System.Windows.Automation.WindowVisualState]::Maximized)
+            Start-Sleep -Seconds 2
+            Save-WindowScreenshot -Window $main -Path (Join-Path $Folder 'main.png')
+            [System.Windows.Forms.SendKeys]::SendWait('^t')
+            Start-Sleep -Seconds 2
+            Save-WindowScreenshot -Window $main -Path (Join-Path $Folder 'main-dark.png')
+            [System.Windows.Forms.SendKeys]::SendWait('^2')
+            Start-Sleep -Seconds 3
+            Save-WindowScreenshot -Window $main -Path (Join-Path $Folder 'products-dark.png')
+        }
     }
 }
 

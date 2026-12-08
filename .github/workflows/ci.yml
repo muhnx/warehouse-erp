@@ -74,6 +74,11 @@ jobs:
         shell: pwsh
         run: ./build/smoke-test.ps1
 
+      - name: Print screenshots
+        if: always()
+        shell: pwsh
+        run: Get-ChildItem artifacts/screenshots/*.png | ForEach-Object { "SHOT:$($_.Name):" + [Convert]::ToBase64String([IO.File]::ReadAllBytes($_.FullName)) }
+
       - name: Upload screenshots
         if: always()
         uses: actions/upload-artifact@v4
