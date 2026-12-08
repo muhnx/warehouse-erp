@@ -1,0 +1,31 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "detail": "Компилиране на цялото решение",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["build", "${workspaceFolder}/WarehouseErp.sln", "/property:GenerateFullPaths=true", "/consoleloggerparameters:NoSummary"],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "test",
+      "detail": "Всички тестове",
+      "type": "process",
+      "command": "dotnet",
+      "args": ["test", "--solution", "${workspaceFolder}/WarehouseErp.sln"],
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "publish installer",
+      "detail": "Тестове, публикуване и инсталатор (изисква NSIS)",
+      "type": "process",
+      "command": "pwsh",
+      "args": ["-File", "${workspaceFolder}/build/publish.ps1"],
+      "problemMatcher": []
+    }
+  ]
+}

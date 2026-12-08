@@ -33,6 +33,9 @@ Microsoft.Extensions.DependencyInjection / Logging / Configuration, Serilog (ф�
 * .NET 10 SDK – за компилиране. Тестовете и компилирането работят и под Linux/macOS.
 * Visual Studio 2026 (версия 18) с „.NET desktop development“, ако работите с Visual Studio. Visual Studio 2022 не поддържа .NET 10.
   Задайте **Warehouse.Desktop** като стартов проект (десен бутон → Set as Startup Project) и натиснете F5.
+* Или VS Code с разширението **C# Dev Kit** (VS Code го предлага сам при отваряне на папката). Отворете папката на решението,
+  изберете „Складова система“ в изгледа **Run and Debug** и натиснете F5. Задачите `build`, `test` и `publish installer`
+  са в **Terminal → Run Task**.
 
 ## Документация
 

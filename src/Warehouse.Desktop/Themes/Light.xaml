@@ -22,5 +22,13 @@
     <SolidColorBrush x:Key="GridAlternateRowBrush" Color="#F9FAFB" />
     <SolidColorBrush x:Key="GridSelectionBrush" Color="#DBEAFE" />
     <SolidColorBrush x:Key="GridSelectionTextBrush" Color="#111827" />
-    <SolidColorBrush x:Key="SecondaryButtonBrush" Color="#E5E7EB" />
+    <!-- Бутони -->
+    <SolidColorBrush x:Key="ButtonBackgroundBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ButtonHoverBrush" Color="#F3F4F6" />
+    <SolidColorBrush x:Key="ButtonPressedBrush" Color="#E5E7EB" />
+    <SolidColorBrush x:Key="ButtonBorderBrush" Color="#C7CCD4" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#1D4ED8" />
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="#1E40AF" />
+    <SolidColorBrush x:Key="FocusRingBrush" Color="#60A5FA" />
+    <SolidColorBrush x:Key="MenuButtonBorderBrush" Color="#4B5563" />
 </ResourceDictionary>

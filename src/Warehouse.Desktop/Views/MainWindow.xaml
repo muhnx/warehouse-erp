@@ -47,9 +47,11 @@
                            TextWrapping="Wrap" Margin="0,0,0,8"
                            AutomationProperties.Name="Влязъл потребител" />
                 <Button Content="Смяна на _парола"
+                        Style="{StaticResource MenuButtonStyle}"
                         Command="{Binding ChangePasswordCommand}"
                         Padding="8,6" Margin="0,0,0,8" />
                 <Button Content="{Binding ThemeToggleText}"
+                        Style="{StaticResource MenuButtonStyle}"
                         Command="{Binding ToggleThemeCommand}"
                         ToolTip="Ctrl+T"
                         Padding="8,6" Margin="0" />

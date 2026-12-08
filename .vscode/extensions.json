@@ -1,0 +1,6 @@
+{
+  // C# Dev Kit е нужен за компилиране, стартиране (F5) и тестове от VS Code.
+  "recommendations": [
+    "ms-dotnettools.csdevkit"
+  ]
+}
