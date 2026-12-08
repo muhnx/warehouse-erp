@@ -31,7 +31,7 @@ public sealed partial class LocationEditorViewModel : DialogViewModelBase
 
     public override double PreferredWidth => 500;
 
-    public override double PreferredHeight => 330;
+    public override double PreferredHeight => 370;
 
     public bool IsRename => _locationId is not null;
 

@@ -28,7 +28,7 @@ public sealed partial class WarehouseEditorViewModel : DialogViewModelBase
 
     public override double PreferredWidth => 560;
 
-    public override double PreferredHeight => 400;
+    public override double PreferredHeight => 450;
 
     public string Code
     {

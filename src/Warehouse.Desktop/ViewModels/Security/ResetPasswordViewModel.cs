@@ -23,7 +23,7 @@ public sealed partial class ResetPasswordViewModel : DialogViewModelBase
 
     public override double PreferredWidth => 500;
 
-    public override double PreferredHeight => 360;
+    public override double PreferredHeight => 400;
 
     public long UserId { get; set; }
 

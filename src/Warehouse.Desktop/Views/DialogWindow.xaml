@@ -14,6 +14,8 @@
         <KeyBinding Key="Escape" Command="{Binding CancelCommand}" />
     </Window.InputBindings>
     <Grid>
+        <!-- Тънка синя ивица в горния край на всеки диалог. -->
+        <Border Height="3" VerticalAlignment="Top" Background="{DynamicResource AccentBrush}" />
         <ContentControl Content="{Binding}" Focusable="False" Margin="20" />
         <ContentControl ContentTemplate="{StaticResource BusyOverlayTemplate}" Focusable="False"
                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisibility}}" />
