@@ -43,6 +43,9 @@ public static class DependencyInjection
         services.AddSingleton<IAuthenticationService, AuthenticationService>();
         services.AddSingleton<IDashboardService, DashboardService>();
         services.AddSingleton<Import.IImportService, Import.ImportService>();
+        services.AddSingleton<IUserAdministrationService, UserAdministrationService>();
+        services.AddSingleton<IRoleService, RoleService>();
+        services.AddSingleton<IAuditLogService, AuditLogService>();
         services.AddSingleton<Labels.ILabelService, Labels.LabelService>();
         AddReports(services);
 

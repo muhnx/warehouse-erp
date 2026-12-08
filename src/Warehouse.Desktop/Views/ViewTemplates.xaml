@@ -10,6 +10,8 @@
                     xmlns:vmReports="clr-namespace:Warehouse.Desktop.ViewModels.Reports"
                     xmlns:vmImport="clr-namespace:Warehouse.Desktop.ViewModels.Import"
                     xmlns:vmLabels="clr-namespace:Warehouse.Desktop.ViewModels.Labels"
+                    xmlns:vmAudit="clr-namespace:Warehouse.Desktop.ViewModels.Audit"
+                    xmlns:vmBackups="clr-namespace:Warehouse.Desktop.ViewModels.Backups"
                     xmlns:views="clr-namespace:Warehouse.Desktop.Views"
                     xmlns:catalog="clr-namespace:Warehouse.Desktop.Views.Catalog"
                     xmlns:partners="clr-namespace:Warehouse.Desktop.Views.Partners"
@@ -19,7 +21,9 @@
                     xmlns:security="clr-namespace:Warehouse.Desktop.Views.Security"
                     xmlns:reports="clr-namespace:Warehouse.Desktop.Views.Reports"
                     xmlns:import="clr-namespace:Warehouse.Desktop.Views.Import"
-                    xmlns:labels="clr-namespace:Warehouse.Desktop.Views.Labels">
+                    xmlns:labels="clr-namespace:Warehouse.Desktop.Views.Labels"
+                    xmlns:audit="clr-namespace:Warehouse.Desktop.Views.Audit"
+                    xmlns:backups="clr-namespace:Warehouse.Desktop.Views.Backups">
     <!--
         Връзка ViewModel → изглед за навигацията (ViewModel-first) и за модалните прозорци.
         Намира се извън Themes/, защото ThemeService подменя речниците на темите.
@@ -28,6 +32,24 @@
     <!-- Екрани от основното меню -->
     <DataTemplate DataType="{x:Type vm:HomeViewModel}">
         <views:HomeView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmSecurity:UsersViewModel}">
+        <security:UsersView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmAudit:AuditLogViewModel}">
+        <audit:AuditLogView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmBackups:BackupViewModel}">
+        <backups:BackupView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmSecurity:UserEditorViewModel}">
+        <security:UserEditorView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmSecurity:ResetPasswordViewModel}">
+        <security:ResetPasswordView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmSecurity:RoleEditorViewModel}">
+        <security:RoleEditorView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
         <views:SettingsView />

@@ -14,6 +14,8 @@ public static class DefaultSettings
         [SettingKeys.StockLockedUntil] = "",
         [SettingKeys.BackupKeepCount] = "20",
         [SettingKeys.BackupOnExit] = "true",
+        [SettingKeys.BackupFolder] = "",
+        [SettingKeys.BackupIntervalHours] = "0",
         [SettingKeys.LoginMaxFailedAttempts] = "5",
         [SettingKeys.LoginLockoutMinutes] = "15",
     };

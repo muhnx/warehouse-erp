@@ -7,4 +7,7 @@ public interface IWindowService
 {
     /// <summary>Показва диалога и връща true, ако е затворен с потвърждение.</summary>
     bool ShowDialog(DialogViewModelBase viewModel);
+
+    /// <summary>Затваря приложението (например след възстановяване на базата от архив).</summary>
+    void ShutdownApplication();
 }

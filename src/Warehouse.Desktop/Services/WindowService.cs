@@ -17,6 +17,8 @@ public sealed class WindowService : IWindowService
         _errorHandler = errorHandler;
     }
 
+    public void ShutdownApplication() => System.Windows.Application.Current.Shutdown(0);
+
     public bool ShowDialog(DialogViewModelBase viewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);

@@ -112,5 +112,7 @@ public sealed class TestHost : IAsyncDisposable
         }
 
         public string MachineName => "TEST-PC";
+
+        public Guid? SessionId { get; } = Guid.NewGuid();
     }
 }

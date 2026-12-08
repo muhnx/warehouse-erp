@@ -12,6 +12,8 @@ public static class SettingKeys
     public const string StockLockedUntil = "Stock.LockedUntil";
     public const string BackupKeepCount = "Backup.KeepCount";
     public const string BackupOnExit = "Backup.OnExit";
+    public const string BackupFolder = "Backup.Folder";
+    public const string BackupIntervalHours = "Backup.IntervalHours";
     public const string LoginMaxFailedAttempts = "Security.MaxFailedLoginAttempts";
     public const string LoginLockoutMinutes = "Security.LockoutMinutes";
 }

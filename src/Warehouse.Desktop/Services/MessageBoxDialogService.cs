@@ -25,6 +25,21 @@ public sealed class MessageBoxDialogService : IDialogService
         return dialog.ShowDialog(GetOwner()) == true ? dialog.FileName : null;
     }
 
+    public string? SelectFolder(string title, string? initialFolder)
+    {
+        var dialog = new Microsoft.Win32.OpenFolderDialog
+        {
+            Title = title,
+            Multiselect = false,
+        };
+        if (!string.IsNullOrWhiteSpace(initialFolder) && System.IO.Directory.Exists(initialFolder))
+        {
+            dialog.InitialDirectory = initialFolder;
+        }
+
+        return dialog.ShowDialog(GetOwner()) == true ? dialog.FolderName : null;
+    }
+
     public string? SaveFile(string title, string filter, string defaultFileName)
     {
         var dialog = new Microsoft.Win32.SaveFileDialog

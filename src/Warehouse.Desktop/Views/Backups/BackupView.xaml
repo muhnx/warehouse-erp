@@ -1,0 +1,82 @@
+<UserControl x:Class="Warehouse.Desktop.Views.Backups.BackupView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Backups"
+             xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:BackupViewModel}">
+    <UserControl.InputBindings>
+        <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
+    </UserControl.InputBindings>
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" Text="{Binding Title}" Style="{StaticResource PageTitleStyle}" />
+
+        <Border DockPanel.Dock="Top" Style="{StaticResource CardStyle}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <TextBlock Grid.ColumnSpan="3" Text="Настройки" Style="{StaticResource SectionTitleStyle}" />
+
+                <Label Grid.Row="1" Content="_Папка за архиви:" Target="{Binding ElementName=FolderBox}" />
+                <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,4,8,8">
+                    <TextBox x:Name="FolderBox" Text="{Binding Folder, UpdateSourceTrigger=PropertyChanged}" />
+                    <TextBlock Text="{Binding FolderHint}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+                <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,4,0,0">
+                    <Button Content="_Избор..." Command="{Binding BrowseFolderCommand}" />
+                    <Button Content="По подразбиране" Command="{Binding UseDefaultFolderCommand}" Margin="0" />
+                </StackPanel>
+
+                <Label Grid.Row="2" Content="Пазени архиви (_брой):" Target="{Binding ElementName=KeepBox}" />
+                <WrapPanel Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" Margin="0,4,0,8">
+                    <TextBox x:Name="KeepBox" Width="70" Text="{Binding KeepCount, UpdateSourceTrigger=PropertyChanged}" b:SelectAllOnFocus.IsEnabled="True" />
+                    <TextBlock Text="ръчни и автоматични (1–500); защитните архиви не се изтриват автоматично" Style="{StaticResource HintTextStyle}"
+                               VerticalAlignment="Center" Margin="8,0,24,0" />
+                    <Label Content="Автоматично на всеки (_часа):" Target="{Binding ElementName=IntervalBox}" />
+                    <TextBox x:Name="IntervalBox" Width="70" Text="{Binding IntervalHours, UpdateSourceTrigger=PropertyChanged}" b:SelectAllOnFocus.IsEnabled="True" />
+                    <TextBlock Text="0 – изключено" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" Margin="8,0,0,0" />
+                </WrapPanel>
+
+                <DockPanel Grid.Row="3" Grid.ColumnSpan="3">
+                    <Button DockPanel.Dock="Right" Content="_Запис на настройките" Command="{Binding SaveSettingsCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0" />
+                    <CheckBox Content="Автоматичен архив при _затваряне на приложението" IsChecked="{Binding OnExit}" VerticalAlignment="Center" />
+                </DockPanel>
+            </Grid>
+        </Border>
+
+        <WrapPanel DockPanel.Dock="Top" Style="{StaticResource ToolbarPanelStyle}">
+            <Button Content="_Създай архив сега" Command="{Binding CreateCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
+            <Button Content="Про_верка" Command="{Binding VerifyCommand}" ToolTip="PRAGMA integrity_check и сравнение на SHA-256" />
+            <Button Content="_Възстанови избрания..." Command="{Binding RestoreCommand}" />
+            <Button Content="Възстанови от _файл..." Command="{Binding RestoreFromFileCommand}" />
+            <Button Content="Обнови (F5)" Command="{Binding RefreshCommand}" />
+        </WrapPanel>
+
+        <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" Margin="0,8,0,0"
+                   Text="Архивът се прави със SQLite Online Backup API и съдържа само завършени транзакции. Всеки архив се проверява с PRAGMA integrity_check, а контролната му сума SHA-256 се записва. Преди възстановяване винаги се създава защитен архив на текущата база." />
+
+        <DataGrid ItemsSource="{Binding Backups}" SelectedItem="{Binding SelectedBackup}" AutomationProperties.Name="Архиви">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Създаден" Binding="{Binding CreatedAtUtc, Converter={StaticResource UtcToLocal}, StringFormat='dd.MM.yyyy HH:mm:ss'}" Width="140" />
+                <DataGridTextColumn Header="Вид" Binding="{Binding KindName}" Width="190" />
+                <DataGridTextColumn Header="Файл" Binding="{Binding FileName}" Width="*" />
+                <DataGridTextColumn Header="Размер" Binding="{Binding SizeText}" Width="80" ElementStyle="{StaticResource NumberCellStyle}" />
+                <DataGridTextColumn Header="Цялост" Binding="{Binding IntegrityOk, Converter={StaticResource DisplayName}}" Width="70" />
+                <DataGridTextColumn Header="Файлът съществува" Binding="{Binding FileExists, Converter={StaticResource DisplayName}}" Width="130" />
+                <DataGridTextColumn Header="Потребител" Binding="{Binding UserName}" Width="110" />
+                <DataGridTextColumn Header="Път" Binding="{Binding FilePath}" Width="2*" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</UserControl>

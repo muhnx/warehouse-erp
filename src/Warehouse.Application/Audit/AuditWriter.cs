@@ -67,6 +67,7 @@ internal sealed class AuditWriter : IAuditWriter
                 UserId = actor is null ? _currentUser.UserId : actor.UserId,
                 UserName = actor?.UserName ?? _currentUser.UserName ?? "(система)",
                 MachineName = _currentUser.MachineName,
+                SessionId = actor is null ? _currentUser.SessionId : null,
                 Action = action,
                 EntityType = entityType,
                 EntityId = entityId,

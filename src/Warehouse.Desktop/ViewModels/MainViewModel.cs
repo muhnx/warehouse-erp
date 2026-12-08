@@ -9,6 +9,8 @@ using CommunityToolkit.Mvvm.Input;
 using Warehouse.Application.Security;
 using Warehouse.Desktop.Navigation;
 using Warehouse.Desktop.Services;
+using Warehouse.Desktop.ViewModels.Audit;
+using Warehouse.Desktop.ViewModels.Backups;
 using Warehouse.Desktop.ViewModels.Catalog;
 using Warehouse.Desktop.ViewModels.Documents;
 using Warehouse.Desktop.ViewModels.Inventory;
@@ -62,10 +64,10 @@ public sealed partial class MainViewModel : ObservableObject
             new(7, "Трансфери", typeof(TransfersViewModel), null, Code(Resources.Transfers, Operations.View)),
             new(8, "Инвентаризации", typeof(InventoryListViewModel), null, Code(Resources.Inventory, Operations.View)),
             new(9, "Справки", typeof(ReportsViewModel), null, Code(Resources.Reports, Operations.View)),
-            new(10, "Потребители", null, PlannedFor(7)),
-            new(11, "Журнал", null, PlannedFor(7)),
+            new(10, "Потребители", typeof(UsersViewModel), null, Code(Resources.Users, Operations.Manage), Code(Resources.Roles, Operations.Manage)),
+            new(11, "Журнал", typeof(AuditLogViewModel), null, Code(Resources.AuditLog, Operations.View)),
             new(12, "Настройки", typeof(SettingsViewModel)),
-            new(13, "Архивиране", null, PlannedFor(7)),
+            new(13, "Архивиране", typeof(BackupViewModel), null, Code(Resources.Backups, Operations.Manage)),
             new(14, "Помощ", typeof(HelpViewModel)),
         };
     }
@@ -165,8 +167,6 @@ public sealed partial class MainViewModel : ObservableObject
 
         OnPropertyChanged(nameof(ThemeToggleText));
     }
-
-    private static string PlannedFor(int stage) => $"Модулът се добавя в етап {stage}.";
 
     private void OnNavigationChanged(object? sender, PropertyChangedEventArgs e)
     {

@@ -18,12 +18,15 @@ public sealed class CurrentUserContext : ICurrentUserContext
 
     public string MachineName { get; } = Environment.MachineName;
 
+    public Guid? SessionId { get; private set; }
+
     public void SignIn(long userId, string userName, string? fullName = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(userName);
         UserId = userId;
         UserName = userName;
         FullName = string.IsNullOrWhiteSpace(fullName) ? userName : fullName;
+        SessionId = Guid.NewGuid();
     }
 
     public void SignOut()
@@ -31,5 +34,6 @@ public sealed class CurrentUserContext : ICurrentUserContext
         UserId = null;
         UserName = null;
         FullName = null;
+        SessionId = null;
     }
 }
