@@ -6,7 +6,7 @@ namespace Warehouse.Domain.Settings;
 /// <summary>
 /// Системна настройка, съхранявана в базата данни като двойка ключ–стойност.
 /// </summary>
-public sealed class ApplicationSetting
+public sealed class ApplicationSetting : IVersioned
 {
     public const int MaxKeyLength = 100;
     public const int MaxValueLength = 4000;
@@ -33,7 +33,7 @@ public sealed class ApplicationSetting
 
     public long? ModifiedByUserId { get; private set; }
 
-    /// <summary>Маркер за optimistic concurrency; увеличава се при всяка промяна.</summary>
+    /// <summary>Маркер за optimistic concurrency; увеличава се от инфраструктурата при всеки запис на промяна.</summary>
     public long Version { get; private set; }
 
     /// <summary>Променя стойността. Връща <c>false</c>, ако стойността е същата и промяна не е направена.</summary>
@@ -48,7 +48,6 @@ public sealed class ApplicationSetting
         Value = validated;
         ModifiedAtUtc = EnsureUtc(changedAtUtc);
         ModifiedByUserId = changedByUserId;
-        Version++;
         return true;
     }
 

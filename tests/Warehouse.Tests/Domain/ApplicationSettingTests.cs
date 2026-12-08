@@ -36,7 +36,7 @@ public sealed class ApplicationSettingTests
     }
 
     [Fact]
-    public void ChangeValue_NewValue_UpdatesValueAndIncrementsVersion()
+    public void ChangeValue_NewValue_UpdatesValueAndKeepsVersionForInfrastructure()
     {
         // Arrange
         var setting = new ApplicationSetting("Ui.Theme", "Light", Now);
@@ -48,7 +48,7 @@ public sealed class ApplicationSettingTests
         // Assert
         Assert.True(changed);
         Assert.Equal("Dark", setting.Value);
-        Assert.Equal(2, setting.Version);
+        Assert.Equal(1, setting.Version);
         Assert.Equal(later, setting.ModifiedAtUtc);
         Assert.Equal(7, setting.ModifiedByUserId);
     }

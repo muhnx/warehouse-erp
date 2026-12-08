@@ -7,6 +7,7 @@ using Microsoft.Extensions.Options;
 using Warehouse.Application.Abstractions;
 using Warehouse.Infrastructure.Options;
 using Warehouse.Infrastructure.Persistence;
+using Warehouse.Infrastructure.Security;
 using Warehouse.Infrastructure.Storage;
 
 namespace Warehouse.Infrastructure;
@@ -21,16 +22,24 @@ public static class DependencyInjection
 
         services.Configure<DatabaseOptions>(configuration.GetSection(DatabaseOptions.SectionName));
         services.Configure<StorageOptions>(configuration.GetSection(StorageOptions.SectionName));
+        services.Configure<SecurityOptions>(configuration.GetSection(SecurityOptions.SectionName));
 
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<AppPaths>();
         services.AddSingleton(sp => new SqlitePragmaInterceptor(sp.GetRequiredService<IOptions<DatabaseOptions>>().Value));
+        services.AddSingleton(sp => new AuditingSaveChangesInterceptor(
+            sp.GetRequiredService<TimeProvider>(),
+            sp.GetService<ICurrentUserContext>()));
+        services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+        services.AddSingleton<DatabaseSeeder>();
 
         services.AddDbContextFactory<WarehouseDbContext>((sp, options) =>
         {
             AppPaths paths = sp.GetRequiredService<AppPaths>();
             options.UseSqlite(SqliteConnectionStrings.ForFile(paths.DatabasePath));
-            options.AddInterceptors(sp.GetRequiredService<SqlitePragmaInterceptor>());
+            options.AddInterceptors(
+                sp.GetRequiredService<SqlitePragmaInterceptor>(),
+                sp.GetRequiredService<AuditingSaveChangesInterceptor>());
         });
 
         services.AddSingleton<IWarehouseDbContextFactory, WarehouseDbContextFactory>();
