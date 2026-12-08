@@ -8,6 +8,8 @@
     <AssemblyName>WarehouseErp</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <!-- В публикуването влизат само български ресурси: без папките с преводи на библиотеките (cs, de, ja и др.). -->
+    <SatelliteResourceLanguages>bg</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>

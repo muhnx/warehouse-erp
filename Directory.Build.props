@@ -11,7 +11,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
     <Company>WarehouseErp</Company>
     <Product>Складова информационна система</Product>
-    <Version>0.2.0</Version>
+    <Version>1.0.0</Version>
     <NeutralLanguage>bg-BG</NeutralLanguage>
   </PropertyGroup>
 </Project>
