@@ -153,7 +153,10 @@ function Test-LoginScreen {
         }
         $save = Find-Child $change ($automation::NameProperty) 'Запис'
         $save.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
-        $main = Find-AppWindow -ProcessId $Process.Id -Name 'Складова информационна система 1.0.0' -TimeoutSeconds 30
+        Start-Sleep -Seconds 8
+        $all = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $Process.Id))
+        foreach ($w in $all) { Write-Host "  window: '$($w.Current.Name)'" }
+        $main = $all | Where-Object { $_.Current.Name -like 'Складова информационна система*' } | Select-Object -First 1
         Write-Host "  main window: $([bool]$main)"
         if ($main) {
             Start-Sleep -Seconds 3
