@@ -113,7 +113,7 @@ dotnet ef migrations script --idempotent --project src/Warehouse.Infrastructure 
 ```powershell
 dotnet test --solution WarehouseErp.sln                         # всички тестове (под Windows)
 dotnet test --project tests/Warehouse.Tests                     # без WPF, работи и под Linux/macOS
-dotnet test --project tests/Warehouse.Tests -- --coverlet --coverlet-output-format cobertura `
+dotnet test --project tests/Warehouse.Tests --coverlet --coverlet-output-format cobertura `
   --coverlet-include "[Warehouse.Domain]*" "[Warehouse.Application]*" "[Warehouse.Infrastructure]*" `
   --coverlet-exclude "[Warehouse.Infrastructure]Warehouse.Infrastructure.Persistence.Migrations.*"
 ```
