@@ -52,7 +52,7 @@ public sealed partial class InventoryCreateViewModel : DialogViewModelBase, ILoa
 
     public override double PreferredWidth => 620;
 
-    public override double PreferredHeight => 560;
+    public override double PreferredHeight => 600;
 
     /// <summary>Идентификатор на създадената инвентаризация след успешен запис.</summary>
     public long? CreatedId { get; private set; }

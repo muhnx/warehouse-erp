@@ -21,7 +21,7 @@ public sealed partial class PromptViewModel : DialogViewModelBase
 
     public override double PreferredWidth => 480;
 
-    public override double PreferredHeight => 300;
+    public override double PreferredHeight => 330;
 
     public string Message { get; }
 

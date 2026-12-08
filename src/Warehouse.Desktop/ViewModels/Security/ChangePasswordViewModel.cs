@@ -26,7 +26,7 @@ public sealed partial class ChangePasswordViewModel : DialogViewModelBase
 
     public override double PreferredWidth => 460;
 
-    public override double PreferredHeight => 400;
+    public override double PreferredHeight => 460;
 
     public string PolicyText { get; } = PasswordPolicy.Description;
 
