@@ -18,7 +18,7 @@
     <SolidColorBrush x:Key="ErrorBrush" Color="#F87171" />
     <SolidColorBrush x:Key="WarningBrush" Color="#FBBF24" />
     <SolidColorBrush x:Key="SuccessBrush" Color="#4ADE80" />
-    <SolidColorBrush x:Key="GridHeaderBrush" Color="#273244" />
+    <SolidColorBrush x:Key="GridHeaderBrush" Color="#1E2A44" />
     <SolidColorBrush x:Key="GridAlternateRowBrush" Color="#18212F" />
     <SolidColorBrush x:Key="GridSelectionBrush" Color="#1E3A8A" />
     <SolidColorBrush x:Key="GridSelectionTextBrush" Color="#F9FAFB" />
@@ -31,4 +31,7 @@
     <SolidColorBrush x:Key="AccentPressedBrush" Color="#1D4ED8" />
     <SolidColorBrush x:Key="FocusRingBrush" Color="#93C5FD" />
     <SolidColorBrush x:Key="MenuButtonBorderBrush" Color="#374151" />
+    <!-- Детайли в син цвят -->
+    <SolidColorBrush x:Key="AccentSoftBrush" Color="#1E2B47" />
+    <SolidColorBrush x:Key="InputHoverBorderBrush" Color="#3B5BA8" />
 </ResourceDictionary>

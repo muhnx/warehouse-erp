@@ -36,11 +36,17 @@
 
         <!-- Основно меню -->
         <DockPanel Grid.Column="0" Background="{DynamicResource MenuBackgroundBrush}">
-            <TextBlock DockPanel.Dock="Top"
-                       Text="Склад ERP"
-                       Margin="16,18,16,12"
-                       FontSize="18" FontWeight="SemiBold"
-                       Foreground="{DynamicResource MenuTextBrush}" />
+            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="16,18,16,14">
+                <!-- Знак на приложението: синя заоблена плочка с инициала. -->
+                <Border Width="32" Height="32" CornerRadius="8" Background="{DynamicResource AccentBrush}" Margin="0,0,10,0">
+                    <TextBlock Text="С" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource AccentTextBrush}"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="Склад ERP"
+                           VerticalAlignment="Center"
+                           FontSize="18" FontWeight="SemiBold"
+                           Foreground="{DynamicResource MenuTextBrush}" />
+            </StackPanel>
             <StackPanel DockPanel.Dock="Bottom" Margin="16">
                 <TextBlock Text="{Binding SignedInUser}"
                            Foreground="{DynamicResource MenuTextBrush}"
