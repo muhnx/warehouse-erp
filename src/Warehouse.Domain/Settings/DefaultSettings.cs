@@ -11,6 +11,7 @@ public static class DefaultSettings
         [SettingKeys.BaseCurrency] = "EUR",
         [SettingKeys.ValuationMethod] = "WeightedAverage",
         [SettingKeys.AllowNegativeStock] = "false",
+        [SettingKeys.StockLockedUntil] = "",
         [SettingKeys.BackupKeepCount] = "20",
         [SettingKeys.BackupOnExit] = "true",
         [SettingKeys.LoginMaxFailedAttempts] = "5",

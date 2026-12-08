@@ -19,7 +19,7 @@ public sealed class StockTests
         balance.Reserve(4m);
 
         // Act
-        Action act = () => balance.Decrease(7m, 0m, allowNegative: false, consumesReservation: false);
+        Action act = () => balance.Decrease(7m, 0m, allowNegative: false);
 
         // Assert
         Assert.Throws<DomainException>(act);
@@ -35,7 +35,7 @@ public sealed class StockTests
         balance.Reserve(4m);
 
         // Act
-        balance.Decrease(4m, 10m, allowNegative: false, consumesReservation: true);
+        balance.Decrease(4m, 10m, allowNegative: false, consumedReservation: 4m);
 
         // Assert
         Assert.Equal(6m, balance.Quantity);

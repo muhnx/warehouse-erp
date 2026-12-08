@@ -18,7 +18,7 @@ internal sealed class InventoryDocumentConfiguration : IEntityTypeConfiguration<
         builder.ToTable("InventoryDocuments", t =>
         {
             t.HasCheckConstraint(VersionCheck("InventoryDocuments"), VersionCheckSql);
-            t.HasCheckConstraint("CK_InventoryDocuments_Stage", "\"Stage\" BETWEEN 1 AND 5");
+            t.HasCheckConstraint("CK_InventoryDocuments_Stage", "\"Stage\" BETWEEN 1 AND 6");
         });
         builder.HasKey(e => e.Id);
         builder.ConfigureAuditable();

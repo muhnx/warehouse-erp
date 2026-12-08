@@ -114,6 +114,17 @@ public sealed class InventoryDocument : AuditableEntity
         Stage = InventoryStage.Closed;
     }
 
+    /// <summary>Анулира инвентаризация, която още не е одобрена.</summary>
+    public void Cancel()
+    {
+        if (Stage is InventoryStage.Approved or InventoryStage.Closed or InventoryStage.Cancelled)
+        {
+            throw new DomainException("Може да се анулира само инвентаризация, която още не е одобрена.");
+        }
+
+        Stage = InventoryStage.Cancelled;
+    }
+
     private InventoryLine AddLine(InventorySnapshotItem item)
     {
         bool duplicate = _lines.Any(l => l.ProductId == item.ProductId && l.LocationId == item.LocationId

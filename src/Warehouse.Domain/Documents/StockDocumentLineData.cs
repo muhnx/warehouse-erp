@@ -45,4 +45,7 @@ public sealed record StockDocumentLineData
     public StockStatus? TargetStockStatus { get; init; }
 
     public string? Note { get; init; }
+
+    /// <summary>Само за корекция на наличност: увеличение (In) или намаление (Out).</summary>
+    public MovementDirection? Direction { get; init; }
 }

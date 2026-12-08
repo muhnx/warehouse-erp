@@ -22,6 +22,7 @@ namespace Warehouse.Tests.TestSupport;
 public sealed class TestHost : IAsyncDisposable
 {
     private readonly ServiceProvider _provider;
+    private readonly TestUserContext _user = new(1, "tester");
 
     public TestHost()
     {
@@ -47,7 +48,7 @@ public sealed class TestHost : IAsyncDisposable
         var services = new ServiceCollection();
         services.AddLogging();
         services.AddSingleton<TimeProvider>(Clock);
-        services.AddSingleton<ICurrentUserContext>(new TestUserContext(1, "tester"));
+        services.AddSingleton<ICurrentUserContext>(_user);
         services.AddApplication();
         services.AddInfrastructure(configuration);
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
@@ -71,6 +72,9 @@ public sealed class TestHost : IAsyncDisposable
         await Get<IDatabaseInitializer>().InitializeAsync(cancellationToken);
         return await Get<IDbContextFactory<WarehouseDbContext>>().CreateDbContextAsync(cancellationToken);
     }
+
+    /// <summary>Сменя текущия потребител (по подразбиране администраторът с идентификатор 1).</summary>
+    public void SignInAs(long userId, string userName) => _user.Set(userId, userName);
 
     public T Get<T>()
         where T : notnull => _provider.GetRequiredService<T>();
@@ -97,9 +101,15 @@ public sealed class TestHost : IAsyncDisposable
             UserName = userName;
         }
 
-        public long? UserId { get; }
+        public long? UserId { get; private set; }
 
-        public string? UserName { get; }
+        public string? UserName { get; private set; }
+
+        public void Set(long userId, string userName)
+        {
+            UserId = userId;
+            UserName = userName;
+        }
 
         public string MachineName => "TEST-PC";
     }

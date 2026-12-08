@@ -1,6 +1,6 @@
 # Схема на базата данни
 
-Документът е генериран от миграциите след Етап 3 (`InitialCreate` и `DomainSchema`). Базата е SQLite, 33 таблици. Десетичните стойности се пазят като текст с точност, зададена в EF Core: количество 4 знака, цена 4, сума 2, себестойност 6.
+Документът е генериран от миграциите след Етап 4 (`InitialCreate`, `DomainSchema` и `WarehouseOperations`). Базата е SQLite, 33 таблици. Десетичните стойности се пазят като текст с точност, зададена в EF Core: количество 4 знака, цена 4, сума 2, себестойност 6.
 
 Изтриването е `Restrict` навсякъде, освен за редове, които изцяло принадлежат на родителя си: мерни единици и баркодове на артикул, редове на документ, роли и складове на потребител, права на роля. Движенията пазят документите и редовете си с `Restrict`, така че каскадата не може да стигне до складовата история.
 
@@ -299,6 +299,7 @@ erDiagram
         INTEGER ProductId FK
         INTEGER BatchId FK
         INTEGER LocationId FK
+        INTEGER SerialNumberId FK
         INTEGER CustomerId FK
         INTEGER SourceDocumentId FK
         TEXT Quantity
@@ -312,6 +313,7 @@ erDiagram
         INTEGER Version
     }
     Batches ||--o{ Reservations : "BatchId"
+    SerialNumbers ||--o{ Reservations : "SerialNumberId"
     Batches ||--o{ SerialNumbers : "BatchId"
     Batches ||--o{ StockBalances : "BatchId"
     Batches ||--o{ StockMovements : "BatchId"
@@ -390,6 +392,7 @@ erDiagram
         INTEGER StockStatus
         INTEGER TargetStockStatus
         TEXT Note
+        INTEGER Direction
     }
     DocumentNumberSequences {
         INTEGER DocumentType PK

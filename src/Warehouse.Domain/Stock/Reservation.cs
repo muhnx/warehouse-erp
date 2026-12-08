@@ -11,8 +11,9 @@ public sealed class Reservation : AuditableEntity
     {
     }
 
-    public Reservation(long warehouseId, long productId, long? batchId, long? locationId, long? customerId, long? sourceDocumentId, decimal quantity, DateTime? expiresAtUtc)
+    public Reservation(long warehouseId, long productId, long? batchId, long? locationId, long? customerId, long? sourceDocumentId, decimal quantity, DateTime? expiresAtUtc, long? serialNumberId = null)
     {
+        SerialNumberId = serialNumberId;
         WarehouseId = Guard.Id(warehouseId, "Склад");
         ProductId = Guard.Id(productId, "Артикул");
         BatchId = batchId;
@@ -31,6 +32,8 @@ public sealed class Reservation : AuditableEntity
     public long? BatchId { get; private set; }
 
     public long? LocationId { get; private set; }
+
+    public long? SerialNumberId { get; private set; }
 
     public long? CustomerId { get; private set; }
 
@@ -70,6 +73,36 @@ public sealed class Reservation : AuditableEntity
         decimal released = OpenQuantity;
         Status = ReservationStatus.Released;
         return released;
+    }
+
+    /// <summary>
+    /// Освобождава част от отвореното количество. Ако не остане отворено количество,
+    /// резервацията става „Освободена“ (или „Изпълнена“, ако част от нея е изписана).
+    /// </summary>
+    public void Release(decimal quantity)
+    {
+        EnsureActive();
+        Guard.Positive(quantity, "Количество");
+        if (quantity > OpenQuantity)
+        {
+            throw new DomainException("Не може да се освободи повече от отвореното количество по резервацията.");
+        }
+
+        if (quantity < OpenQuantity)
+        {
+            Quantity = DecimalPrecision.Quantity(Quantity - quantity);
+            return;
+        }
+
+        if (FulfilledQuantity > 0)
+        {
+            Quantity = FulfilledQuantity;
+            Status = ReservationStatus.Fulfilled;
+        }
+        else
+        {
+            Status = ReservationStatus.Released;
+        }
     }
 
     /// <summary>Маркира резервацията като изтекла, ако срокът ѝ е минал. Връща освободеното количество.</summary>

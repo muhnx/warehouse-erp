@@ -39,6 +39,7 @@ public sealed class StockDocumentLine : Entity
         StockStatus = data.StockStatus;
         TargetStockStatus = data.TargetStockStatus;
         Note = Guard.Optional(data.Note, "Забележка", 500);
+        Direction = data.Direction;
     }
 
     public long DocumentId { get; private set; }
@@ -87,6 +88,9 @@ public sealed class StockDocumentLine : Entity
 
     public string? Note { get; private set; }
 
+    /// <summary>Посока на корекцията (само за документ „Корекция на наличност“).</summary>
+    public MovementDirection? Direction { get; private set; }
+
     /// <summary>Свързва реда с партида, създадена при приключването.</summary>
     public void AssignBatch(long batchId) => BatchId = Guard.Id(batchId, "Партида");
 
@@ -117,5 +121,6 @@ public sealed class StockDocumentLine : Entity
         StockStatus = StockStatus,
         TargetStockStatus = TargetStockStatus,
         Note = Note,
+        Direction = Direction,
     };
 }
