@@ -12,6 +12,8 @@
       * файловете, записът в „Инсталирани приложения“, преките пътища и папките на данните;
       * правото за промяна на групата „Потребители“ върху папката на данните;
       * програмата стартира, създава базата и дневника и остава отворена (чака вход);
+      * екранът за вход работи: „Вход“ е неактивен без парола и се активира след въвеждането ѝ, а входът с
+        началната парола отваря задължителната смяна на паролата (чрез UI Automation, със снимки на екрана);
       * деинсталирането премахва програмата, но запазва базата.
 
 .EXAMPLE
@@ -22,7 +24,9 @@
 [CmdletBinding()]
 param(
     [string] $Installer,
-    [int] $StartupTimeoutSeconds = 120
+    [int] $StartupTimeoutSeconds = 120,
+    # Папка за снимки на екрана за вход и смяна на парола (по подразбиране artifacts/screenshots).
+    [string] $ScreenshotFolder
 )
 
 $ErrorActionPreference = 'Stop'
@@ -73,6 +77,78 @@ function Show-Logs {
     }
 }
 
+function Find-AppWindow {
+    param([int] $ProcessId, [string] $Name, [int] $TimeoutSeconds)
+    $condition = [System.Windows.Automation.AndCondition]::new(
+        [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ProcessIdProperty, $ProcessId),
+        [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Window),
+        [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::NameProperty, $Name))
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    do {
+        $window = [System.Windows.Automation.AutomationElement]::RootElement.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+        if ($window) { return $window }
+        Start-Sleep -Milliseconds 500
+    } while ((Get-Date) -lt $deadline)
+    return $null
+}
+
+function Find-Child {
+    param([System.Windows.Automation.AutomationElement] $Parent, [System.Windows.Automation.AutomationProperty] $Property, [object] $Value)
+    $condition = [System.Windows.Automation.PropertyCondition]::new($Property, $Value)
+    return $Parent.FindFirst([System.Windows.Automation.TreeScope]::Descendants, $condition)
+}
+
+function Save-WindowScreenshot {
+    param([System.Windows.Automation.AutomationElement] $Window, [string] $Path)
+    try {
+        $bounds = $Window.Current.BoundingRectangle
+        $bitmap = [System.Drawing.Bitmap]::new([int]$bounds.Width, [int]$bounds.Height)
+        $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+        $graphics.CopyFromScreen([int]$bounds.X, [int]$bounds.Y, 0, 0, $bitmap.Size)
+        $bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)
+        $graphics.Dispose()
+        $bitmap.Dispose()
+        Write-Host "  Снимка: $Path"
+    }
+    catch {
+        Write-Host "  Снимката не беше направена: $($_.Exception.Message)" -ForegroundColor Yellow
+    }
+}
+
+function Test-LoginScreen {
+    param([System.Diagnostics.Process] $Process, [string] $Folder)
+    Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+    $automation = [System.Windows.Automation.AutomationElement]
+
+    $login = Find-AppWindow -ProcessId $Process.Id -Name 'Вход в системата' -TimeoutSeconds 60
+    Assert-True ([bool]$login) 'Отворен е прозорецът „Вход в системата“'
+    if (-not $login) { return }
+
+    $userName = Find-Child $login ($automation::AutomationIdProperty) 'UserNameBox'
+    $password = Find-Child $login ($automation::AutomationIdProperty) 'PasswordBox'
+    $signIn = Find-Child $login ($automation::NameProperty) 'Вход'
+    Assert-True ($userName -and $password -and $signIn) 'Има поле за потребител, поле за парола и бутон „Вход“'
+    if (-not ($userName -and $password -and $signIn)) { return }
+
+    Assert-True (-not $signIn.Current.IsEnabled) '„Вход“ е неактивен, докато няма потребител и парола'
+
+    $userName.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue('admin')
+    # Паролата се въвежда от клавиатурата, както от човек: така се проверява и предаването ѝ към ViewModel-а.
+    $password.SetFocus()
+    [System.Windows.Forms.SendKeys]::SendWait('Admin12345!')
+    $enabled = Wait-Until { $signIn.Current.IsEnabled } 10
+    Assert-True $enabled '„Вход“ се активира след въвеждане на потребител и парола'
+    Save-WindowScreenshot -Window $login -Path (Join-Path $Folder 'login.png')
+    if (-not $enabled) { return }
+
+    $signIn.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $change = Find-AppWindow -ProcessId $Process.Id -Name 'Смяна на парола' -TimeoutSeconds 30
+    Assert-True ([bool]$change) 'Входът с началната парола отваря задължителната смяна на паролата'
+    if ($change) {
+        Save-WindowScreenshot -Window $change -Path (Join-Path $Folder 'change-password.png')
+    }
+}
+
 # ---------- Предварителни проверки ----------
 $principal = [Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -89,6 +165,10 @@ if (-not $Installer) {
     $Installer = $found.FullName
 }
 Write-Host "Инсталатор: $Installer"
+if (-not $ScreenshotFolder) {
+    $ScreenshotFolder = Join-Path (Split-Path -Parent $PSScriptRoot) 'artifacts/screenshots'
+}
+New-Item -ItemType Directory -Path $ScreenshotFolder -Force | Out-Null
 
 # ---------- 1. Тиха инсталация ----------
 Write-Host '1. Инсталиране' -ForegroundColor Cyan
@@ -126,6 +206,11 @@ Start-Sleep -Seconds 5
 Assert-True (-not $app.HasExited) 'Програмата остава отворена (чака вход)'
 Assert-True (-not (Test-Path (Join-Path $userData 'startup-error.log'))) 'Няма грешка при стартиране'
 Assert-True ([bool](Get-ChildItem (Join-Path $userData 'Logs') -Filter 'warehouse-*.log' -ErrorAction SilentlyContinue)) 'Дневникът е създаден'
+
+Write-Host '3. Екран за вход' -ForegroundColor Cyan
+if (-not $app.HasExited) {
+    Test-LoginScreen -Process $app -Folder $ScreenshotFolder
+}
 if ($failures.Count -gt 0) { Show-Logs }
 if (-not $app.HasExited) {
     Stop-Process -Id $app.Id -Force
@@ -133,7 +218,7 @@ if (-not $app.HasExited) {
 }
 
 # ---------- 3. Деинсталиране ----------
-Write-Host '3. Деинсталиране' -ForegroundColor Cyan
+Write-Host '4. Деинсталиране' -ForegroundColor Cyan
 # Деинсталаторът на NSIS се копира във временна папка и връща управлението веднага, затова се изчаква резултатът.
 Start-Process -FilePath $uninstaller -ArgumentList '/S' -Wait | Out-Null
 $removed = Wait-Until { -not (Test-Path $exe) -and -not (Test-Path $uninstallKey) } 120
