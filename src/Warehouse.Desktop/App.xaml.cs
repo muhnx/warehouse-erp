@@ -46,11 +46,19 @@ public partial class App : System.Windows.Application
     private DispatcherTimer? _backupTimer;
     private bool _scheduledBackupRunning;
 
+    /// <summary>
+    /// Българската култура се задава още в конструктора, преди диспечерът на WPF да е запомнил контекста на изпълнение.
+    /// Иначе операциите, поставени в опашката преди OnStartup, работят с културата на Windows (напр. en-US).
+    /// </summary>
+    public App()
+    {
+        SetBulgarianCulture();
+    }
+
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        SetBulgarianCulture();
         RegisterGlobalExceptionHandlers();
 
         try

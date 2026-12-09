@@ -323,6 +323,11 @@
             <Style TargetType="Button" />
             <Style TargetType="ToggleButton" />
         </Style.Resources>
+        <!--
+            DatePicker форматира датата с културата на Windows, освен ако Language е зададен изрично
+            (стойност от стил, а не по подразбиране). Без това на английски Windows датите са 12/1/2026.
+        -->
+        <Setter Property="Language" Value="bg-BG" />
         <Setter Property="Background" Value="{DynamicResource InputBackgroundBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="BorderBrush" Value="{DynamicResource BorderBrush}" />
@@ -424,6 +429,7 @@
     </Style>
 
     <Style TargetType="Calendar">
+        <Setter Property="Language" Value="bg-BG" />
         <Style.Resources>
             <Style TargetType="Button" />
         </Style.Resources>
