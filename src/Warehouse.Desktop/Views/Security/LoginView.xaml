@@ -26,6 +26,13 @@
 
             <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="0,12,0,0"
                        Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibility}}" />
+
+            <StackPanel Orientation="Horizontal" Margin="0,16,0,0"
+                        Visibility="{Binding IsRegistrationEnabled, Converter={StaticResource BoolToVisibility}}">
+                <TextBlock Text="Нямате профил?" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                <Button Content="_Регистрация" Command="{Binding OpenRegistrationCommand}" Margin="0"
+                        AutomationProperties.Name="Регистрация" ToolTip="Създаване на нов профил с роля „Наблюдател“" />
+            </StackPanel>
         </StackPanel>
     </DockPanel>
 </UserControl>

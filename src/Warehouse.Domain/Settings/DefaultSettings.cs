@@ -19,5 +19,6 @@ public static class DefaultSettings
         [SettingKeys.BackupIntervalHours] = "0",
         [SettingKeys.LoginMaxFailedAttempts] = "5",
         [SettingKeys.LoginLockoutMinutes] = "15",
+        [SettingKeys.SelfRegistrationEnabled] = "true",
     };
 }

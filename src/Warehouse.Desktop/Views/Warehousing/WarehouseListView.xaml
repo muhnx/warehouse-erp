@@ -24,6 +24,7 @@
                     <Button Content="_Нов склад" Command="{Binding NewWarehouseCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
                     <Button Content="_Редакция" Command="{Binding EditWarehouseCommand}" />
                     <Button Content="_Активност" Command="{Binding ToggleWarehouseCommand}" />
+                    <Button Content="Изтр_ий" Command="{Binding DeleteWarehouseCommand}" ToolTip="Изтриване на склад без документи и движения" />
                     <CheckBox Content="Включи неактивни" IsChecked="{Binding IncludeInactive}" />
                 </WrapPanel>
                 <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource HintTextStyle}"
@@ -50,6 +51,7 @@
                     <Button Content="{Binding AddLocationText}" Command="{Binding AddLocationCommand}" />
                     <Button Content="Наи_менование" Command="{Binding RenameLocationCommand}" />
                     <Button Content="Акти_вност" Command="{Binding ToggleLocationCommand}" />
+                    <Button Content="Изтрий м_ясто" Command="{Binding DeleteLocationCommand}" ToolTip="Изтриване на място без подчинени места и движения" />
                     <Button Content="Без избор" Command="{Binding ClearLocationSelectionCommand}" ToolTip="Махнете избора, за да добавите нова зона" />
                 </WrapPanel>
                 <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource HintTextStyle}"

@@ -21,7 +21,7 @@
                         <Button Content="Нулиране на _парола" Command="{Binding ResetPasswordCommand}" />
                         <Button Content="_Отключване" Command="{Binding UnlockCommand}" />
                         <TextBox Width="220" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Търсене на потребител"
-                                 ToolTip="Име, потребителско име или електронна поща; Enter за търсене">
+                                 ToolTip="Име, потребителско име или електронна поща; резултатите се обновяват докато пишете">
                             <TextBox.InputBindings>
                                 <KeyBinding Key="Enter" Command="{Binding RefreshUsersCommand}" />
                             </TextBox.InputBindings>
@@ -93,6 +93,14 @@
                             <TextBox x:Name="LockoutBox" Grid.Row="1" Grid.Column="1" Text="{Binding LockoutMinutes, UpdateSourceTrigger=PropertyChanged}"
                                      b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,10" />
                         </Grid>
+                    </Border>
+                    <Border Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <CheckBox Content="Разреш_ена регистрация на нови потребители от екрана за вход" IsChecked="{Binding AllowSelfRegistration}"
+                                      AutomationProperties.Name="Разрешена регистрация" />
+                            <TextBlock Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" Margin="0,6,0,0"
+                                       Text="Новият профил получава само роля „Наблюдател“ и няма достъп до складове, докато администратор не му ги даде." />
+                        </StackPanel>
                     </Border>
                     <TextBlock Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" Margin="0,0,0,12"
                                Text="След зададения брой поредни неуспешни опити потребителят се заключва за посочените минути. Администратор може да го отключи по-рано. Всеки вход и неуспешен опит се записва в журнала." />

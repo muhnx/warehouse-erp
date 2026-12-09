@@ -51,13 +51,13 @@ public sealed partial class ProductListViewModel : PagedListViewModel<ProductLis
     public ChoiceItem<long?>? SelectedCategory
     {
         get => _selectedCategory;
-        set => SetProperty(ref _selectedCategory, value);
+        set => SetFilter(ref _selectedCategory, value);
     }
 
     public bool IncludeInactive
     {
         get => _includeInactive;
-        set => SetProperty(ref _includeInactive, value);
+        set => SetFilter(ref _includeInactive, value);
     }
 
     public bool CanEdit => Can(Code(Resources.Products, Operations.Edit));
@@ -140,6 +140,7 @@ public sealed partial class ProductListViewModel : PagedListViewModel<ProductLis
     {
         EditCommand.NotifyCanExecuteChanged();
         ToggleActiveCommand.NotifyCanExecuteChanged();
+        DeleteCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
@@ -195,6 +196,26 @@ public sealed partial class ProductListViewModel : PagedListViewModel<ProductLis
     }
 
     private bool CanToggleActive() => SelectedItem is not null && CanEdit;
+
+    /// <summary>
+    /// Изтрива избрания артикул. Услугата позволява това само за артикул без складова история;
+    /// за използван артикул показва съобщение и предлага деактивиране.
+    /// </summary>
+    [RelayCommand(CanExecute = nameof(CanToggleActive))]
+    private async Task DeleteAsync()
+    {
+        if (SelectedItem is not { } item
+            || !Services.Dialogs.Confirm($"Да изтрия ли окончателно артикул {item.Code} „{item.Name}“?\n\nИзтриването е възможно само ако артикулът не е използван в документи и наличности.", "Изтриване на артикул"))
+        {
+            return;
+        }
+
+        if (await RunAsync(ct => _products.DeleteAsync(item.Id, item.Version, ct), "Изтриване на артикул").ConfigureAwait(true))
+        {
+            SelectedItem = null;
+            await ReloadAsync().ConfigureAwait(true);
+        }
+    }
 
     [RelayCommand(CanExecute = nameof(CanToggleActive))]
     private async Task ToggleActiveAsync()

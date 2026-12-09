@@ -4,6 +4,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Globalization;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
@@ -18,7 +19,7 @@ using static Warehouse.Domain.Security.PermissionCatalog;
 namespace Warehouse.Desktop.ViewModels;
 
 /// <summary>
-/// Списък с търсене, странициране, избор на видими колони, групиране, запазени филтри, експорт и печат на целия резултат.
+/// Списък с търсене в реално време (резултатите се обновяват 300 ms след последния натиснат клавиш), странициране, избор на видими колони, групиране, запазени филтри, експорт и печат на целия резултат.
 /// Наследниците задават заявката, колоните, филтрите и командите за редакция.
 /// </summary>
 public abstract partial class PagedListViewModel<TItem> : WorkspaceViewModel, ILoadable
@@ -38,6 +39,9 @@ public abstract partial class PagedListViewModel<TItem> : WorkspaceViewModel, IL
     private ChoiceItem<string?>? _selectedGroup;
     private SavedFilter? _selectedSavedFilter;
     private bool _restoringPreferences;
+    private bool _isLoaded;
+    private bool _isSearching;
+    private readonly Debouncer _liveSearch = new(Debouncer.SearchDelay);
 
     protected PagedListViewModel(ViewModelServices services)
         : base(services)
@@ -103,8 +107,24 @@ public abstract partial class PagedListViewModel<TItem> : WorkspaceViewModel, IL
     public string SearchText
     {
         get => _searchText;
-        set => SetProperty(ref _searchText, value);
+        set
+        {
+            if (SetProperty(ref _searchText, value))
+            {
+                ScheduleLiveSearch();
+            }
+        }
     }
+
+    /// <summary>Тече търсене в реално време. Показва се малък индикатор, без да се блокира полето за търсене.</summary>
+    public bool IsSearching
+    {
+        get => _isSearching;
+        private set => SetProperty(ref _isSearching, value);
+    }
+
+    /// <summary>Последното планирано търсене в реално време; завършва след изпълнението или отмяната му.</summary>
+    public Task PendingSearch { get; private set; } = Task.CompletedTask;
 
     public TItem? SelectedItem
     {
@@ -154,6 +174,33 @@ public abstract partial class PagedListViewModel<TItem> : WorkspaceViewModel, IL
         await OnFirstLoadAsync(cancellationToken).ConfigureAwait(true);
         await LoadPreferencesAsync(cancellationToken).ConfigureAwait(true);
         await FetchPageAsync(cancellationToken).ConfigureAwait(true);
+        _isLoaded = true;
+    }
+
+    /// <summary>Задава стойност на филтър и при промяна обновява списъка в реално време.</summary>
+    protected bool SetFilter<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)
+    {
+        if (!SetProperty(ref field, value, propertyName))
+        {
+            return false;
+        }
+
+        ScheduleLiveSearch();
+        return true;
+    }
+
+    /// <summary>
+    /// Планира търсене в реално време. Извиква се при промяна на текста за търсене, а наследниците –
+    /// и при промяна на своите филтри (категория, статус, период и др.). Преди първото зареждане не прави нищо.
+    /// </summary>
+    protected void ScheduleLiveSearch()
+    {
+        if (!_isLoaded || _restoringPreferences)
+        {
+            return;
+        }
+
+        PendingSearch = _liveSearch.RunAsync(LiveSearchAsync);
     }
 
     /// <summary>Колоните за избор, експорт и печат. По подразбиране списъкът няма такива.</summary>
@@ -184,19 +231,47 @@ public abstract partial class PagedListViewModel<TItem> : WorkspaceViewModel, IL
     /// <summary>Презарежда текущата страница, например след запис в диалог.</summary>
     protected Task<bool> ReloadAsync() => RunAsync(FetchPageAsync, Title);
 
+    private async Task LiveSearchAsync(CancellationToken cancellationToken)
+    {
+        PageIndex = 1;
+        IsSearching = true;
+        try
+        {
+            await FetchPageAsync(cancellationToken).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Services.Errors.Handle(ex, Title);
+        }
+        finally
+        {
+            IsSearching = false;
+        }
+    }
+
     [RelayCommand]
     private async Task SearchAsync()
     {
+        _liveSearch.Cancel();
         PageIndex = 1;
         await RunAsync(FetchPageAsync, Title).ConfigureAwait(true);
     }
 
     [RelayCommand]
-    private async Task RefreshAsync() => await RunAsync(FetchPageAsync, Title).ConfigureAwait(true);
+    private async Task RefreshAsync()
+    {
+        _liveSearch.Cancel();
+        await RunAsync(FetchPageAsync, Title).ConfigureAwait(true);
+    }
 
     [RelayCommand(CanExecute = nameof(CanGoPrevious))]
     private async Task PreviousPageAsync()
     {
+        _liveSearch.Cancel();
         PageIndex--;
         await RunAsync(FetchPageAsync, Title).ConfigureAwait(true);
     }
@@ -204,6 +279,7 @@ public abstract partial class PagedListViewModel<TItem> : WorkspaceViewModel, IL
     [RelayCommand(CanExecute = nameof(CanGoNext))]
     private async Task NextPageAsync()
     {
+        _liveSearch.Cancel();
         PageIndex++;
         await RunAsync(FetchPageAsync, Title).ConfigureAwait(true);
     }
@@ -319,8 +395,18 @@ public abstract partial class PagedListViewModel<TItem> : WorkspaceViewModel, IL
 
     private async Task ApplySavedFilterAsync(SavedFilter filter)
     {
-        SearchText = filter.Values.TryGetValue(SearchKey, out string? search) ? search ?? string.Empty : string.Empty;
-        RestoreFilter(filter.Values);
+        _restoringPreferences = true;
+        try
+        {
+            SearchText = filter.Values.TryGetValue(SearchKey, out string? search) ? search ?? string.Empty : string.Empty;
+            RestoreFilter(filter.Values);
+        }
+        finally
+        {
+            _restoringPreferences = false;
+        }
+
+        _liveSearch.Cancel();
         PageIndex = 1;
         await RunAsync(FetchPageAsync, Title).ConfigureAwait(true);
     }

@@ -7,6 +7,7 @@ using CommunityToolkit.Mvvm.Input;
 using Warehouse.Application.Security;
 using Warehouse.Application.Settings;
 using Warehouse.Desktop.Navigation;
+using Warehouse.Desktop.Presentation;
 using Warehouse.Desktop.Services;
 using Warehouse.Domain.Settings;
 using static Warehouse.Domain.Security.PermissionCatalog;
@@ -28,6 +29,8 @@ public sealed partial class UsersViewModel : WorkspaceViewModel, ILoadable
     private bool _includeInactive;
     private string _maxFailedAttempts = string.Empty;
     private string _lockoutMinutes = string.Empty;
+    private bool _allowSelfRegistration;
+    private readonly Debouncer _liveSearch = new(Debouncer.SearchDelay);
 
     public UsersViewModel(
         ViewModelServices services,
@@ -59,11 +62,21 @@ public sealed partial class UsersViewModel : WorkspaceViewModel, ILoadable
 
     public bool CanManageSettings => Can(Code(Resources.Settings, Operations.Manage));
 
+    /// <summary>Текст за търсене; списъкът се обновява 300 ms след последния натиснат клавиш.</summary>
     public string SearchText
     {
         get => _searchText;
-        set => SetProperty(ref _searchText, value);
+        set
+        {
+            if (SetProperty(ref _searchText, value) && CanManageUsers)
+            {
+                PendingSearch = _liveSearch.RunAsync(LiveSearchAsync);
+            }
+        }
     }
+
+    /// <summary>Последното планирано търсене в реално време.</summary>
+    public Task PendingSearch { get; private set; } = Task.CompletedTask;
 
     public bool IncludeInactive
     {
@@ -111,6 +124,13 @@ public sealed partial class UsersViewModel : WorkspaceViewModel, ILoadable
         set => SetProperty(ref _maxFailedAttempts, value);
     }
 
+    /// <summary>Разрешава регистрацията на нови потребители (с роля „Наблюдател“) от екрана за вход.</summary>
+    public bool AllowSelfRegistration
+    {
+        get => _allowSelfRegistration;
+        set => SetProperty(ref _allowSelfRegistration, value);
+    }
+
     /// <summary>Продължителност на заключването в минути (1–1440).</summary>
     public string LockoutMinutes
     {
@@ -140,11 +160,30 @@ public sealed partial class UsersViewModel : WorkspaceViewModel, ILoadable
 
         MaxFailedAttempts = await _settings.GetAsync(SettingKeys.LoginMaxFailedAttempts, cancellationToken).ConfigureAwait(true) ?? string.Empty;
         LockoutMinutes = await _settings.GetAsync(SettingKeys.LoginLockoutMinutes, cancellationToken).ConfigureAwait(true) ?? string.Empty;
+        AllowSelfRegistration = bool.TryParse(await _settings.GetAsync(SettingKeys.SelfRegistrationEnabled, cancellationToken).ConfigureAwait(true), out bool allowed)
+                                && allowed;
+    }
+
+    private async Task LiveSearchAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await LoadUsersAsync(cancellationToken).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Services.Errors.Handle(ex, "Потребители");
+        }
     }
 
     [RelayCommand]
     private async Task RefreshUsersAsync()
     {
+        _liveSearch.Cancel();
         if (CanManageUsers)
         {
             await RunAsync(LoadUsersAsync, "Потребители").ConfigureAwait(true);
@@ -245,6 +284,7 @@ public sealed partial class UsersViewModel : WorkspaceViewModel, ILoadable
                 {
                     await _settings.SetAsync(SettingKeys.LoginMaxFailedAttempts, attempts.ToString(CultureInfo.InvariantCulture), ct).ConfigureAwait(true);
                     await _settings.SetAsync(SettingKeys.LoginLockoutMinutes, minutes.ToString(CultureInfo.InvariantCulture), ct).ConfigureAwait(true);
+                    await _settings.SetAsync(SettingKeys.SelfRegistrationEnabled, AllowSelfRegistration ? "true" : "false", ct).ConfigureAwait(true);
                 },
                 "Политика за вход").ConfigureAwait(true))
         {

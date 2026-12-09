@@ -16,6 +16,12 @@ public interface IWarehouseService
 
     Task SetWarehouseActiveAsync(long warehouseId, long expectedVersion, bool isActive, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// Изтрива склад без документи, движения, наличности, резервации и инвентаризации, заедно с неизползваните му места.
+    /// Основният склад и използваните складове не се изтриват, за да се запази историята.
+    /// </summary>
+    Task DeleteWarehouseAsync(long warehouseId, long expectedVersion, CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<StorageLocationDto>> GetLocationsAsync(long warehouseId, bool includeInactive, CancellationToken cancellationToken = default);
 
     /// <summary>Без <paramref name="parentId"/> създава зона; иначе място на следващото ниво.</summary>
@@ -24,6 +30,9 @@ public interface IWarehouseService
     Task RenameLocationAsync(long locationId, long expectedVersion, string? name, CancellationToken cancellationToken = default);
 
     Task SetLocationActiveAsync(long locationId, long expectedVersion, bool isActive, CancellationToken cancellationToken = default);
+
+    /// <summary>Изтрива складово място без подчинени места и без складова история.</summary>
+    Task DeleteLocationAsync(long locationId, long expectedVersion, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<long>> GetAllowedUsersAsync(long warehouseId, CancellationToken cancellationToken = default);
 

@@ -17,6 +17,7 @@
     <Window.InputBindings>
         <KeyBinding Key="F1" Command="{Binding OpenHelpCommand}" />
         <KeyBinding Key="T" Modifiers="Control" Command="{Binding ToggleThemeCommand}" />
+        <KeyBinding Key="L" Modifiers="Control+Shift" Command="{Binding SignOutCommand}" />
         <KeyBinding Key="D1" Modifiers="Control" Command="{Binding SelectMenuByNumberCommand}" CommandParameter="1" />
         <KeyBinding Key="D2" Modifiers="Control" Command="{Binding SelectMenuByNumberCommand}" CommandParameter="2" />
         <KeyBinding Key="D3" Modifiers="Control" Command="{Binding SelectMenuByNumberCommand}" CommandParameter="3" />
@@ -60,6 +61,12 @@
                         Style="{StaticResource MenuButtonStyle}"
                         Command="{Binding ToggleThemeCommand}"
                         ToolTip="Ctrl+T"
+                        Padding="8,6" Margin="0,0,0,8" />
+                <Button Content="_Изход от профила"
+                        Style="{StaticResource MenuButtonStyle}"
+                        Command="{Binding SignOutCommand}"
+                        ToolTip="Затваря сесията и показва екрана за вход (Ctrl+Shift+L)"
+                        AutomationProperties.Name="Изход от профила"
                         Padding="8,6" Margin="0" />
             </StackPanel>
             <ListBox ItemsSource="{Binding MenuItems}"

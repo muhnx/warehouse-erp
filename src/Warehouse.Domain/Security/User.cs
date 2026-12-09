@@ -80,7 +80,7 @@ public sealed class User : AuditableEntity
     public void UpdateDetails(string fullName, string? email)
     {
         FullName = Guard.Required(fullName, "Име", MaxFullNameLength);
-        Email = Guard.Optional(email, "Имейл", 200);
+        Email = EmailAddress.Validate(email, "Имейл");
     }
 
     public void SetAllowNegativeStock(bool allow) => AllowNegativeStock = allow;

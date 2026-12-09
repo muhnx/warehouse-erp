@@ -46,13 +46,13 @@ public sealed partial class PartnerListViewModel : PagedListViewModel<PartnerLis
     public ChoiceItem<int> SelectedRole
     {
         get => _selectedRole;
-        set => SetProperty(ref _selectedRole, value);
+        set => SetFilter(ref _selectedRole, value);
     }
 
     public bool IncludeInactive
     {
         get => _includeInactive;
-        set => SetProperty(ref _includeInactive, value);
+        set => SetFilter(ref _includeInactive, value);
     }
 
     public bool CanEdit => Can(Code(Resources.Partners, Operations.Edit));
@@ -120,6 +120,7 @@ public sealed partial class PartnerListViewModel : PagedListViewModel<PartnerLis
     {
         EditCommand.NotifyCanExecuteChanged();
         ToggleActiveCommand.NotifyCanExecuteChanged();
+        DeleteCommand.NotifyCanExecuteChanged();
     }
 
     [RelayCommand(CanExecute = nameof(CanEdit))]
@@ -164,6 +165,23 @@ public sealed partial class PartnerListViewModel : PagedListViewModel<PartnerLis
         if (Services.Dialogs.Confirm(question)
             && await RunAsync(ct => _partners.SetActiveAsync(item.Id, item.Version, !item.IsActive, ct), "Промяна на активност").ConfigureAwait(true))
         {
+            await ReloadAsync().ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Изтрива избрания контрагент, ако не е използван в документи, партиди, резервации или артикули.</summary>
+    [RelayCommand(CanExecute = nameof(CanToggleActive))]
+    private async Task DeleteAsync()
+    {
+        if (SelectedItem is not { } item
+            || !Services.Dialogs.Confirm($"Да изтрия ли окончателно контрагента „{item.Name}“?\n\nИзтриването е възможно само ако той не е използван в документи.", "Изтриване на контрагент"))
+        {
+            return;
+        }
+
+        if (await RunAsync(ct => _partners.DeleteAsync(item.Id, item.Version, ct), "Изтриване на контрагент").ConfigureAwait(true))
+        {
+            SelectedItem = null;
             await ReloadAsync().ConfigureAwait(true);
         }
     }

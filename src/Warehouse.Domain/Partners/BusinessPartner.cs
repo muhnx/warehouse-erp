@@ -1,6 +1,5 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
-using System.Net.Mail;
 using Warehouse.Domain.Common;
 using Warehouse.Domain.Enums;
 
@@ -82,7 +81,7 @@ public sealed class BusinessPartner : AuditableEntity
         City = Guard.Optional(city, "Град", 100);
         ContactPerson = Guard.Optional(contactPerson, "Лице за контакт", 100);
         Phone = Guard.Optional(phone, "Телефон", 50);
-        Email = ValidateEmail(Guard.Optional(email, "Електронна поща", 200));
+        Email = EmailAddress.Validate(email);
     }
 
     public void UpdateBankDetails(string? bankName, string? iban, string? bic)
@@ -121,20 +120,5 @@ public sealed class BusinessPartner : AuditableEntity
         }
 
         return Guard.Digits(eik, "ЕИК", 9, 13);
-    }
-
-    private static string? ValidateEmail(string? email)
-    {
-        if (email is null)
-        {
-            return null;
-        }
-
-        if (!MailAddress.TryCreate(email, out MailAddress? parsed) || !string.Equals(parsed.Address, email, StringComparison.OrdinalIgnoreCase))
-        {
-            throw new DomainException("Електронната поща е невалидна.");
-        }
-
-        return email;
     }
 }

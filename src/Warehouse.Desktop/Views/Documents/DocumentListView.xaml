@@ -38,6 +38,8 @@
             <TextBlock Text="до" VerticalAlignment="Center" Margin="0,0,4,4" />
             <DatePicker Width="125" SelectedDate="{Binding ToDate}" Margin="0,0,8,4" AutomationProperties.Name="До дата" />
             <Button Content="_Търси" Command="{Binding SearchCommand}" IsDefault="True" />
+            <TextBlock Text="Търсене…" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" Margin="0,0,8,0"
+                       Visibility="{Binding IsSearching, Converter={StaticResource BoolToVisibility}}" />
             <Button Content="Изчисти филтрите" Command="{Binding ClearFiltersCommand}" />
         </WrapPanel>
 

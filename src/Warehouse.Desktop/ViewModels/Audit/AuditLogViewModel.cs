@@ -42,31 +42,31 @@ public sealed partial class AuditLogViewModel : PagedListViewModel<AuditLogItemD
     public DateTime? FromDate
     {
         get => _fromDate;
-        set => SetProperty(ref _fromDate, value);
+        set => SetFilter(ref _fromDate, value);
     }
 
     public DateTime? ToDate
     {
         get => _toDate;
-        set => SetProperty(ref _toDate, value);
+        set => SetFilter(ref _toDate, value);
     }
 
     public ChoiceItem<long?>? SelectedUser
     {
         get => _selectedUser;
-        set => SetProperty(ref _selectedUser, value);
+        set => SetFilter(ref _selectedUser, value);
     }
 
     public ChoiceItem<string?>? SelectedAction
     {
         get => _selectedAction;
-        set => SetProperty(ref _selectedAction, value);
+        set => SetFilter(ref _selectedAction, value);
     }
 
     public ChoiceItem<string?>? SelectedEntityType
     {
         get => _selectedEntityType;
-        set => SetProperty(ref _selectedEntityType, value);
+        set => SetFilter(ref _selectedEntityType, value);
     }
 
     /// <summary>Резултат от последната проверка на целостта.</summary>

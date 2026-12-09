@@ -146,6 +146,28 @@ internal sealed class PartnerService : IPartnerService
         await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task DeleteAsync(long partnerId, long expectedVersion, CancellationToken cancellationToken = default)
+    {
+        await _permissions.EnsureAsync(Code(Resources.Partners, Operations.Edit), cancellationToken).ConfigureAwait(false);
+        await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+        BusinessPartner partner = await LoadAsync(context, partnerId, expectedVersion, cancellationToken).ConfigureAwait(false);
+        string inUseMessage = $"Контрагент {partner.Code} „{partner.Name}“ вече е използван в документи, партиди, резервации или артикули " +
+                              "и не може да бъде изтрит, за да се запази историята. Можете да го деактивирате.";
+        bool used = await context.StockDocuments.AnyAsync(d => d.PartnerId == partnerId, cancellationToken).ConfigureAwait(false)
+                    || await context.Batches.AnyAsync(b => b.SupplierId == partnerId, cancellationToken).ConfigureAwait(false)
+                    || await context.Reservations.AnyAsync(r => r.CustomerId == partnerId, cancellationToken).ConfigureAwait(false)
+                    || await context.Products.AnyAsync(p => p.DefaultSupplierId == partnerId, cancellationToken).ConfigureAwait(false);
+        if (used)
+        {
+            throw new DomainException(inUseMessage);
+        }
+
+        context.BusinessPartners.Remove(partner);
+        await _audit.AddAsync(context, AuditActions.Delete, EntityType, Id(partnerId),
+            oldValues: ToModel(partner), cancellationToken: cancellationToken).ConfigureAwait(false);
+        await context.SaveDeletionAsync(inUseMessage, cancellationToken).ConfigureAwait(false);
+    }
+
     private static void Apply(BusinessPartner partner, PartnerEditModel model)
     {
         partner.Update(model.Type, model.Name, model.Eik, model.VatNumber, model.Notes);

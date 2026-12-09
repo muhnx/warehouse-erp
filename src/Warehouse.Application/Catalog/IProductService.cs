@@ -31,4 +31,10 @@ public interface IProductService
     Task SetPrimaryBarcodeAsync(long productId, string barcode, CancellationToken cancellationToken = default);
 
     Task SetActiveAsync(long productId, long expectedVersion, bool isActive, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Изтрива артикул, който никога не е участвал в документи, движения, наличности, партиди, серийни номера,
+    /// резервации или инвентаризации. Използван артикул не може да се изтрие, за да се запази историята: той се деактивира.
+    /// </summary>
+    Task DeleteAsync(long productId, long expectedVersion, CancellationToken cancellationToken = default);
 }

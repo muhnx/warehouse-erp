@@ -113,6 +113,45 @@ internal sealed class WarehouseService : IWarehouseService
         await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task DeleteWarehouseAsync(long warehouseId, long expectedVersion, CancellationToken cancellationToken = default)
+    {
+        await _permissions.EnsureAsync(Code(Resources.Warehouses, Operations.Edit), cancellationToken).ConfigureAwait(false);
+        await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+        WarehouseEntity warehouse = await LoadWarehouseAsync(context, warehouseId, expectedVersion, cancellationToken).ConfigureAwait(false);
+        if (warehouse.Code == WarehouseEntity.MainWarehouseCode)
+        {
+            throw new DomainException("Основният склад не може да бъде изтрит.");
+        }
+
+        string inUseMessage = $"Склад {warehouse.Code} „{warehouse.Name}“ вече има документи, движения или наличности и не може да бъде изтрит, " +
+                              "за да се запази историята. Можете да го деактивирате.";
+        bool used = await context.StockDocuments.AnyAsync(d => d.SourceWarehouseId == warehouseId || d.TargetWarehouseId == warehouseId, cancellationToken).ConfigureAwait(false)
+                    || await context.StockMovements.AnyAsync(m => m.WarehouseId == warehouseId, cancellationToken).ConfigureAwait(false)
+                    || await context.StockBalances.AnyAsync(b => b.WarehouseId == warehouseId, cancellationToken).ConfigureAwait(false)
+                    || await context.CostLayers.AnyAsync(c => c.WarehouseId == warehouseId, cancellationToken).ConfigureAwait(false)
+                    || await context.Reservations.AnyAsync(r => r.WarehouseId == warehouseId, cancellationToken).ConfigureAwait(false)
+                    || await context.InventoryDocuments.AnyAsync(i => i.WarehouseId == warehouseId, cancellationToken).ConfigureAwait(false)
+                    || await context.SerialNumbers.AnyAsync(n => n.CurrentWarehouseId == warehouseId, cancellationToken).ConfigureAwait(false);
+        if (used)
+        {
+            throw new DomainException(inUseMessage);
+        }
+
+        // Местата на неизползван склад също нямат история. Достъпът на потребителите до склада се премахва изрично.
+        List<StorageLocation> locations = await context.StorageLocations.Where(l => l.WarehouseId == warehouseId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        List<UserWarehouse> access = await context.UserWarehouses.Where(w => w.WarehouseId == warehouseId)
+            .ToListAsync(cancellationToken).ConfigureAwait(false);
+        context.StorageLocations.RemoveRange(locations);
+        context.UserWarehouses.RemoveRange(access);
+        context.Warehouses.Remove(warehouse);
+        await _audit.AddAsync(context, AuditActions.Delete, WarehouseEntityType, Id(warehouseId),
+            oldValues: new { warehouse.Code, warehouse.Name, Locations = locations.Select(l => l.FullCode).Order(StringComparer.Ordinal).ToList() },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        await context.SaveDeletionAsync(inUseMessage, cancellationToken).ConfigureAwait(false);
+        _permissions.Invalidate();
+    }
+
     public async Task<IReadOnlyList<StorageLocationDto>> GetLocationsAsync(long warehouseId, bool includeInactive, CancellationToken cancellationToken = default)
     {
         await _permissions.EnsureAsync(Code(Resources.Warehouses, Operations.View), cancellationToken).ConfigureAwait(false);
@@ -209,6 +248,35 @@ internal sealed class WarehouseService : IWarehouseService
         await _audit.AddAsync(context, isActive ? AuditActions.Activate : AuditActions.Deactivate, LocationEntityType, Id(locationId),
             cancellationToken: cancellationToken).ConfigureAwait(false);
         await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    public async Task DeleteLocationAsync(long locationId, long expectedVersion, CancellationToken cancellationToken = default)
+    {
+        await _permissions.EnsureAsync(Code(Resources.Warehouses, Operations.Edit), cancellationToken).ConfigureAwait(false);
+        await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+        StorageLocation location = await LoadLocationAsync(context, locationId, expectedVersion, cancellationToken).ConfigureAwait(false);
+        if (await context.StorageLocations.AnyAsync(l => l.ParentId == locationId, cancellationToken).ConfigureAwait(false))
+        {
+            throw new DomainException($"Мястото {location.FullCode} има подчинени места. Изтрийте първо тях.");
+        }
+
+        string inUseMessage = $"Мястото {location.FullCode} вече е използвано в документи, движения или наличности и не може да бъде изтрито, " +
+                              "за да се запази историята. Можете да го деактивирате.";
+        bool used = await context.StockDocumentLines.AnyAsync(l => l.SourceLocationId == locationId || l.TargetLocationId == locationId, cancellationToken).ConfigureAwait(false)
+                    || await context.StockMovements.AnyAsync(m => m.LocationId == locationId, cancellationToken).ConfigureAwait(false)
+                    || await context.StockBalances.AnyAsync(b => b.LocationId == locationId, cancellationToken).ConfigureAwait(false)
+                    || await context.Reservations.AnyAsync(r => r.LocationId == locationId, cancellationToken).ConfigureAwait(false)
+                    || await context.InventoryLines.AnyAsync(l => l.LocationId == locationId, cancellationToken).ConfigureAwait(false)
+                    || await context.SerialNumbers.AnyAsync(n => n.CurrentLocationId == locationId, cancellationToken).ConfigureAwait(false);
+        if (used)
+        {
+            throw new DomainException(inUseMessage);
+        }
+
+        context.StorageLocations.Remove(location);
+        await _audit.AddAsync(context, AuditActions.Delete, LocationEntityType, Id(locationId),
+            oldValues: new { location.WarehouseId, location.FullCode, location.Name }, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await context.SaveDeletionAsync(inUseMessage, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<long>> GetAllowedUsersAsync(long warehouseId, CancellationToken cancellationToken = default)

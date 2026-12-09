@@ -16,4 +16,10 @@ public interface IPartnerService
     Task UpdateAsync(long partnerId, long expectedVersion, PartnerEditModel model, CancellationToken cancellationToken = default);
 
     Task SetActiveAsync(long partnerId, long expectedVersion, bool isActive, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Изтрива контрагент, който не е използван в документи, партиди, резервации или като доставчик по подразбиране на артикул.
+    /// Използван контрагент не може да се изтрие, за да се запази историята: той се деактивира.
+    /// </summary>
+    Task DeleteAsync(long partnerId, long expectedVersion, CancellationToken cancellationToken = default);
 }

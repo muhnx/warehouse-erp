@@ -64,19 +64,19 @@ public abstract partial class DocumentListViewModel : PagedListViewModel<Documen
     public ChoiceItem<DocumentType?>? SelectedType
     {
         get => _selectedType;
-        set => SetProperty(ref _selectedType, value);
+        set => SetFilter(ref _selectedType, value);
     }
 
     public ChoiceItem<DocumentStatus?>? SelectedStatus
     {
         get => _selectedStatus;
-        set => SetProperty(ref _selectedStatus, value);
+        set => SetFilter(ref _selectedStatus, value);
     }
 
     public ChoiceItem<long?>? SelectedWarehouse
     {
         get => _selectedWarehouse;
-        set => SetProperty(ref _selectedWarehouse, value);
+        set => SetFilter(ref _selectedWarehouse, value);
     }
 
     public ChoiceItem<DocumentType>? NewDocumentType
@@ -94,13 +94,13 @@ public abstract partial class DocumentListViewModel : PagedListViewModel<Documen
     public DateTime? FromDate
     {
         get => _fromDate;
-        set => SetProperty(ref _fromDate, value);
+        set => SetFilter(ref _fromDate, value);
     }
 
     public DateTime? ToDate
     {
         get => _toDate;
-        set => SetProperty(ref _toDate, value);
+        set => SetFilter(ref _toDate, value);
     }
 
     protected override async Task OnFirstLoadAsync(CancellationToken cancellationToken)

@@ -89,6 +89,9 @@
     <DataTemplate DataType="{x:Type vmSecurity:LoginViewModel}">
         <security:LoginView />
     </DataTemplate>
+    <DataTemplate DataType="{x:Type vmSecurity:RegisterViewModel}">
+        <security:RegisterView />
+    </DataTemplate>
     <DataTemplate DataType="{x:Type vmSecurity:ChangePasswordViewModel}">
         <security:ChangePasswordView />
     </DataTemplate>

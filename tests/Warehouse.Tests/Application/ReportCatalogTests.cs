@@ -14,7 +14,7 @@ using Xunit;
 namespace Warehouse.Tests.Application;
 
 /// <summary>
-/// Етап 8: всяка от 23-те справки се изпълнява върху база с доставки, продажба, трансфер, бракуване, резервация,
+/// Етап 8: всяка от 25-те справки се изпълнява върху база с доставки, продажба, трансфер, бракуване, резервация,
 /// партиди със срок, сериен номер и инвентаризация. Част от справките проверяват и конкретни стойности.
 /// </summary>
 public sealed class ReportCatalogTests
@@ -26,13 +26,13 @@ public sealed class ReportCatalogTests
         "current-stock", "stock-as-of", "stock-by-warehouse", "stock-by-location", "stock-by-batch", "stock-by-serial",
         "product-movements", "stock-card", "turnover-sheet", "deliveries", "issues", "transfers", "shortages-surpluses",
         "scrapped", "reservations", "below-minimum", "reorder-proposal", "expiring", "slow-moving", "warehouse-value",
-        "by-supplier", "by-customer", "user-actions",
+        "by-supplier", "by-customer", "user-actions", "document-register", "product-catalog",
     };
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Catalog_AdministratorSeesExactlyTheTwentyThreeReports()
+    public async Task Catalog_AdministratorSeesExactlyTheTwentyFiveReports()
     {
         // Arrange
         await using StockScenario scenario = await StockScenario.CreateAsync(Ct);

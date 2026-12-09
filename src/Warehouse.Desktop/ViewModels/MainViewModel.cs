@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Warehouse.Application.Authentication;
 using Warehouse.Application.Security;
 using Warehouse.Desktop.Navigation;
 using Warehouse.Desktop.Services;
@@ -22,7 +23,7 @@ using static Warehouse.Domain.Security.PermissionCatalog;
 
 namespace Warehouse.Desktop.ViewModels;
 
-/// <summary>Основен прозорец: меню според правата, навигация, влязъл потребител, тема и смяна на парола.</summary>
+/// <summary>Основен прозорец: меню според правата, навигация, влязъл потребител, тема, смяна на парола и изход от профила.</summary>
 public sealed partial class MainViewModel : ObservableObject
 {
     private readonly INavigationService _navigation;
@@ -31,7 +32,10 @@ public sealed partial class MainViewModel : ObservableObject
     private readonly IPermissionService _permissions;
     private readonly IWindowService _windows;
     private readonly CurrentUserContext _session;
+    private readonly IDialogService _dialogs;
+    private readonly IAuthenticationService _authentication;
     private readonly Func<ChangePasswordViewModel> _changePasswordFactory;
+    private readonly Func<LoginViewModel> _loginFactory;
     private MenuItemViewModel? _selectedMenuItem;
 
     public MainViewModel(
@@ -41,7 +45,10 @@ public sealed partial class MainViewModel : ObservableObject
         IPermissionService permissions,
         IWindowService windows,
         CurrentUserContext session,
-        Func<ChangePasswordViewModel> changePasswordFactory)
+        IDialogService dialogs,
+        IAuthenticationService authentication,
+        Func<ChangePasswordViewModel> changePasswordFactory,
+        Func<LoginViewModel> loginFactory)
     {
         _navigation = navigation;
         _themeService = themeService;
@@ -49,7 +56,10 @@ public sealed partial class MainViewModel : ObservableObject
         _permissions = permissions;
         _windows = windows;
         _session = session;
+        _dialogs = dialogs;
+        _authentication = authentication;
         _changePasswordFactory = changePasswordFactory;
+        _loginFactory = loginFactory;
         _navigation.PropertyChanged += OnNavigationChanged;
 
         MenuItems = new ObservableCollection<MenuItemViewModel>
@@ -150,6 +160,43 @@ public sealed partial class MainViewModel : ObservableObject
     {
         // Диалогът сам показва потвърждение при успешна смяна.
         _windows.ShowDialog(_changePasswordFactory());
+    }
+
+    /// <summary>
+    /// Изход от профила: записва изхода в журнала, затваря сесията и показва отново екрана за вход.
+    /// След нов вход менюто се изгражда според правата на новия потребител; при отказ приложението се затваря.
+    /// </summary>
+    [RelayCommand]
+    private async Task SignOutAsync()
+    {
+        if (!_dialogs.Confirm("Да изляза ли от профила?\n\nНезаписаните промени в отворените прозорци ще бъдат загубени.", "Изход от профила"))
+        {
+            return;
+        }
+
+        try
+        {
+            await _authentication.SignOutAsync().ConfigureAwait(true);
+        }
+        catch (Exception ex)
+        {
+            // Изходът продължава и при неуспешен запис в журнала: потребителят не трябва да остане влязъл.
+            _errorHandler.Handle(ex, "Изход от профила");
+        }
+
+        _session.SignOut();
+        _permissions.Invalidate();
+        OnPropertyChanged(nameof(SignedInUser));
+        _windows.HideMainWindow();
+
+        if (!_windows.ShowDialog(_loginFactory()))
+        {
+            _windows.ShutdownApplication();
+            return;
+        }
+
+        _windows.ShowMainWindow();
+        await InitializeAsync().ConfigureAwait(true);
     }
 
     [RelayCommand]
