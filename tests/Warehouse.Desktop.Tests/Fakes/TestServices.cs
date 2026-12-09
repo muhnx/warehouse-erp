@@ -73,17 +73,27 @@ public sealed class FakeWindows : IWindowService
 {
     public bool DialogResult { get; set; }
 
+    /// <summary>Действие при показване на диалог (например попълване на полета, преди да „се затвори“).</summary>
+    public Action<DialogViewModelBase>? OnShow { get; set; }
+
     public List<DialogViewModelBase> Shown { get; } = new();
 
     public int ShutdownCount { get; private set; }
 
+    public bool IsMainWindowVisible { get; private set; } = true;
+
     public bool ShowDialog(DialogViewModelBase viewModel)
     {
         Shown.Add(viewModel);
+        OnShow?.Invoke(viewModel);
         return DialogResult;
     }
 
     public void ShutdownApplication() => ShutdownCount++;
+
+    public void HideMainWindow() => IsMainWindowVisible = false;
+
+    public void ShowMainWindow() => IsMainWindowVisible = true;
 }
 
 public sealed class FakePermissions : IPermissionService

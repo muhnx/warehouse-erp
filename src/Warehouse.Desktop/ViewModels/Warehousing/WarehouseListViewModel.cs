@@ -66,6 +66,7 @@ public sealed partial class WarehouseListViewModel : WorkspaceViewModel, ILoadab
             {
                 EditWarehouseCommand.NotifyCanExecuteChanged();
                 ToggleWarehouseCommand.NotifyCanExecuteChanged();
+                DeleteWarehouseCommand.NotifyCanExecuteChanged();
                 AddLocationCommand.NotifyCanExecuteChanged();
                 _ = RunAsync(LoadLocationsAsync, "Складови места");
             }
@@ -81,6 +82,7 @@ public sealed partial class WarehouseListViewModel : WorkspaceViewModel, ILoadab
             {
                 RenameLocationCommand.NotifyCanExecuteChanged();
                 ToggleLocationCommand.NotifyCanExecuteChanged();
+                DeleteLocationCommand.NotifyCanExecuteChanged();
                 OnPropertyChanged(nameof(AddLocationText));
             }
         }
@@ -145,6 +147,23 @@ public sealed partial class WarehouseListViewModel : WorkspaceViewModel, ILoadab
         }
     }
 
+    /// <summary>Изтрива избрания склад с местата му, ако в него никога не е имало документи и движения.</summary>
+    [RelayCommand(CanExecute = nameof(CanEditWarehouse))]
+    private async Task DeleteWarehouseAsync()
+    {
+        if (SelectedWarehouse is not { } warehouse
+            || !Services.Dialogs.Confirm($"Да изтрия ли окончателно склад {warehouse.Code} „{warehouse.Name}“ заедно с неговите складови места?\n\nИзтриването е възможно само за склад без документи и движения.", "Изтриване на склад"))
+        {
+            return;
+        }
+
+        if (await RunAsync(ct => _warehouses.DeleteWarehouseAsync(warehouse.Id, warehouse.Version, ct), "Изтриване на склад").ConfigureAwait(true))
+        {
+            SelectedWarehouse = null;
+            await RunAsync(LoadWarehousesAsync, Title).ConfigureAwait(true);
+        }
+    }
+
     private bool CanAddLocation() => SelectedWarehouse is not null && CanEdit && (SelectedLocation is null || SelectedLocation.Level < LocationLevel.Bin);
 
     [RelayCommand(CanExecute = nameof(CanAddLocation))]
@@ -194,6 +213,22 @@ public sealed partial class WarehouseListViewModel : WorkspaceViewModel, ILoadab
             : $"Да активирам ли отново място {node.FullCode}?";
         if (Services.Dialogs.Confirm(question)
             && await RunAsync(ct => _warehouses.SetLocationActiveAsync(node.Id, node.Dto.Version, !node.IsActive, ct), "Промяна на активност").ConfigureAwait(true))
+        {
+            await RunAsync(LoadLocationsAsync, "Складови места").ConfigureAwait(true);
+        }
+    }
+
+    /// <summary>Изтрива избраното място, ако няма подчинени места и складова история.</summary>
+    [RelayCommand(CanExecute = nameof(HasLocation))]
+    private async Task DeleteLocationAsync()
+    {
+        if (SelectedLocation is not { } node
+            || !Services.Dialogs.Confirm($"Да изтрия ли окончателно място {node.FullCode}?", "Изтриване на складово място"))
+        {
+            return;
+        }
+
+        if (await RunAsync(ct => _warehouses.DeleteLocationAsync(node.Id, node.Dto.Version, ct), "Изтриване на складово място").ConfigureAwait(true))
         {
             await RunAsync(LoadLocationsAsync, "Складови места").ConfigureAwait(true);
         }

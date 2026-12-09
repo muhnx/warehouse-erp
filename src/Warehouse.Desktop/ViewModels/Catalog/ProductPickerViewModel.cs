@@ -1,3 +1,4 @@
+using System;
 using System.Collections.ObjectModel;
 using System.Threading;
 using System.Threading.Tasks;
@@ -5,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Warehouse.Application.Catalog;
 using Warehouse.Application.Common;
 using Warehouse.Desktop.Navigation;
+using Warehouse.Desktop.Presentation;
 using Warehouse.Desktop.Services;
 
 namespace Warehouse.Desktop.ViewModels.Catalog;
@@ -15,6 +17,7 @@ public sealed partial class ProductPickerViewModel : DialogViewModelBase, ILoada
     private const int MaxResults = 200;
     private readonly IProductService _products;
     private string _searchText = string.Empty;
+    private readonly Debouncer _liveSearch = new(Debouncer.SearchDelay);
     private ProductListItemDto? _selectedProduct;
     private string _resultInfo = string.Empty;
 
@@ -32,11 +35,21 @@ public sealed partial class ProductPickerViewModel : DialogViewModelBase, ILoada
 
     public ObservableCollection<ProductListItemDto> Products { get; } = new();
 
+    /// <summary>Текст за търсене; резултатите се обновяват 300 ms след последния натиснат клавиш.</summary>
     public string SearchText
     {
         get => _searchText;
-        set => SetProperty(ref _searchText, value);
+        set
+        {
+            if (SetProperty(ref _searchText, value))
+            {
+                PendingSearch = _liveSearch.RunAsync(LiveSearchAsync);
+            }
+        }
     }
+
+    /// <summary>Последното планирано търсене в реално време.</summary>
+    public Task PendingSearch { get; private set; } = Task.CompletedTask;
 
     public ProductListItemDto? SelectedProduct
     {
@@ -59,7 +72,27 @@ public sealed partial class ProductPickerViewModel : DialogViewModelBase, ILoada
     public Task LoadAsync(CancellationToken cancellationToken) => QueryAsync(cancellationToken);
 
     [RelayCommand]
-    private async Task SearchAsync() => await RunAsync(QueryAsync, Title).ConfigureAwait(true);
+    private async Task SearchAsync()
+    {
+        _liveSearch.Cancel();
+        await RunAsync(QueryAsync, Title).ConfigureAwait(true);
+    }
+
+    private async Task LiveSearchAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            await QueryAsync(cancellationToken).ConfigureAwait(true);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            Services.Errors.Handle(ex, Title);
+        }
+    }
 
     private bool HasSelection() => SelectedProduct is not null;
 

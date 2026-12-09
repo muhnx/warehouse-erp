@@ -19,4 +19,7 @@ public static class SettingKeys
     public const string BackupIntervalHours = "Backup.IntervalHours";
     public const string LoginMaxFailedAttempts = "Security.MaxFailedLoginAttempts";
     public const string LoginLockoutMinutes = "Security.LockoutMinutes";
+
+    /// <summary>Дали от екрана за вход може да се създаде нов профил с роля „Наблюдател“ (true/false).</summary>
+    public const string SelfRegistrationEnabled = "Security.SelfRegistration";
 }

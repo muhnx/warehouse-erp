@@ -28,12 +28,15 @@
             <ComboBox Width="150" ItemsSource="{Binding Roles}" SelectedItem="{Binding SelectedRole}" DisplayMemberPath="Name" Margin="0,0,8,0" />
             <CheckBox Content="_Включи неактивни" IsChecked="{Binding IncludeInactive}" />
             <Button Content="_Търси" Command="{Binding SearchCommand}" />
+            <TextBlock Text="Търсене…" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" Margin="0,0,8,0"
+                       Visibility="{Binding IsSearching, Converter={StaticResource BoolToVisibility}}" />
         </WrapPanel>
 
         <WrapPanel DockPanel.Dock="Top" Style="{StaticResource ToolbarPanelStyle}">
             <Button Content="_Нов (Ins)" Command="{Binding NewCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
             <Button Content="_Отвори (Enter)" Command="{Binding EditCommand}" />
             <Button Content="_Активност" Command="{Binding ToggleActiveCommand}" />
+            <Button Content="Изт_рий (Del)" Command="{Binding DeleteCommand}" ToolTip="Изтриване на контрагент, който не е използван в документи" />
             <Button Content="Обнови (F5)" Command="{Binding RefreshCommand}" />
             <Button Content="_Импорт..." Command="{Binding ImportCommand}" ToolTip="Импорт от CSV или Excel"
                     Visibility="{Binding CanImport, Converter={StaticResource BoolToVisibility}}" />
@@ -52,6 +55,7 @@
         <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" b:GridColumn.Columns="{Binding Columns}" b:GridColumn.GroupBy="{Binding GroupByPath}" AutomationProperties.Name="Контрагенти">
             <DataGrid.InputBindings>
                 <KeyBinding Key="Enter" Command="{Binding EditCommand}" />
+                <KeyBinding Key="Delete" Command="{Binding DeleteCommand}" />
                 <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
             </DataGrid.InputBindings>
             <DataGrid.Columns>

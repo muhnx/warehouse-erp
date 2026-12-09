@@ -23,6 +23,36 @@ internal static class DbContextExtensions
     }
 
     /// <summary>
+    /// Записва изтриване. Ако базата го откаже, защото записът все пак се използва от друга таблица
+    /// (външен ключ с ограничение RESTRICT), се показва разбираемо съобщение вместо техническа грешка.
+    /// </summary>
+    public static async Task SaveDeletionAsync(this IWarehouseDbContext context, string inUseMessage, CancellationToken cancellationToken)
+    {
+        try
+        {
+            await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (DbUpdateException ex) when (IsForeignKeyViolation(ex))
+        {
+            throw new DomainException(inUseMessage, ex);
+        }
+    }
+
+    /// <summary>SQLite съобщава за нарушен външен ключ с текста „FOREIGN KEY constraint failed“.</summary>
+    internal static bool IsForeignKeyViolation(DbUpdateException exception)
+    {
+        for (Exception? current = exception; current is not null; current = current.InnerException)
+        {
+            if (current.Message.Contains("FOREIGN KEY constraint failed", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
     /// Задава версията, която потребителят е видял при зареждането. Ако записът междувременно е променен,
     /// SaveChanges ще хвърли конфликт вместо тихо да презапише чуждата промяна.
     /// </summary>

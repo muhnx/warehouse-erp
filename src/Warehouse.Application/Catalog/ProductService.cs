@@ -383,6 +383,41 @@ internal sealed class ProductService : IProductService
         await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task DeleteAsync(long productId, long expectedVersion, CancellationToken cancellationToken = default)
+    {
+        await _permissions.EnsureAsync(Code(Resources.Products, Operations.Edit), cancellationToken).ConfigureAwait(false);
+        await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+        Product product = await LoadWithChildrenAsync(context, productId, cancellationToken).ConfigureAwait(false);
+        context.ExpectVersion(product, expectedVersion);
+        string inUseMessage = $"Артикул {product.Code} „{product.Name}“ вече е използван в складови документи или наличности и не може да бъде изтрит, " +
+                              "за да се запази историята на движенията. Можете да го деактивирате.";
+        if (await IsUsedAsync(context, productId, cancellationToken).ConfigureAwait(false))
+        {
+            throw new DomainException(inUseMessage);
+        }
+
+        // Мерните единици и баркодовете са част от самия артикул. Историята на цените се премахва изрично (без каскада),
+        // а журналът пази описание на изтрития артикул.
+        List<PriceHistory> prices = await context.PriceHistory.Where(p => p.ProductId == productId).ToListAsync(cancellationToken).ConfigureAwait(false);
+        context.PriceHistory.RemoveRange(prices);
+        context.Products.Remove(product);
+        await _audit.AddAsync(context, AuditActions.Delete, EntityType, Id(productId),
+            oldValues: new { product.Code, product.Name, product.CategoryId, Barcodes = product.Barcodes.Select(b => b.Code).ToList() },
+            cancellationToken: cancellationToken).ConfigureAwait(false);
+        await context.SaveDeletionAsync(inUseMessage, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>Истина, ако артикулът участва в каквато и да е складова история.</summary>
+    internal static async Task<bool> IsUsedAsync(IWarehouseDbContext context, long productId, CancellationToken cancellationToken) =>
+        await context.StockDocumentLines.AnyAsync(l => l.ProductId == productId, cancellationToken).ConfigureAwait(false)
+        || await context.StockMovements.AnyAsync(m => m.ProductId == productId, cancellationToken).ConfigureAwait(false)
+        || await context.StockBalances.AnyAsync(b => b.ProductId == productId, cancellationToken).ConfigureAwait(false)
+        || await context.CostLayers.AnyAsync(c => c.ProductId == productId, cancellationToken).ConfigureAwait(false)
+        || await context.Reservations.AnyAsync(r => r.ProductId == productId, cancellationToken).ConfigureAwait(false)
+        || await context.Batches.AnyAsync(b => b.ProductId == productId, cancellationToken).ConfigureAwait(false)
+        || await context.SerialNumbers.AnyAsync(n => n.ProductId == productId, cancellationToken).ConfigureAwait(false)
+        || await context.InventoryLines.AnyAsync(l => l.ProductId == productId, cancellationToken).ConfigureAwait(false);
+
     /// <summary>Правило П10: незавършени документи, активни резервации или ненулева наличност.</summary>
     internal static async Task<bool> HasOpenOperationsAsync(IWarehouseDbContext context, long productId, CancellationToken cancellationToken)
     {

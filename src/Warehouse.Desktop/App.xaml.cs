@@ -284,6 +284,7 @@ public partial class App : System.Windows.Application
         // Модални прозорци: създават се при всяко отваряне чрез Func<T>
         AddDialog<LoginViewModel>(builder.Services);
         AddDialog<ChangePasswordViewModel>(builder.Services);
+        AddDialog<RegisterViewModel>(builder.Services);
         AddDialog<ProductEditorViewModel>(builder.Services);
         AddDialog<ProductPickerViewModel>(builder.Services);
         AddDialog<PartnerEditorViewModel>(builder.Services);

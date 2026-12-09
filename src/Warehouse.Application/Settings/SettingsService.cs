@@ -142,7 +142,7 @@ public sealed class SettingsService : ISettingsService
             SettingKeys.BackupKeepCount => Integer(trimmed, 1, 500, "Броят пазени архиви"),
             SettingKeys.ReservationValidityDays => Integer(trimmed, 0, 365, "Валидността на резервациите в дни"),
             SettingKeys.BackupIntervalHours => Integer(trimmed, 0, 168, "Интервалът на автоматичното архивиране в часове"),
-            SettingKeys.BackupOnExit or SettingKeys.AllowNegativeStock => Boolean(trimmed),
+            SettingKeys.BackupOnExit or SettingKeys.AllowNegativeStock or SettingKeys.SelfRegistrationEnabled => Boolean(trimmed),
             SettingKeys.BackupFolder => Folder(trimmed),
             _ => value,
         };

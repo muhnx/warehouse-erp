@@ -197,6 +197,16 @@ internal sealed class ReportContext
 
     public static string DocumentTypeName(DocumentType type) => DocumentTypeRules.For(type).DisplayName;
 
+    public static string DocumentStatusName(DocumentStatus status) => status switch
+    {
+        DocumentStatus.Draft => "Чернова",
+        DocumentStatus.Confirmed => "Потвърден",
+        DocumentStatus.Posted => "Приключен",
+        DocumentStatus.Cancelled => "Анулиран",
+        DocumentStatus.Reversed => "Сторниран",
+        _ => status.ToString(),
+    };
+
     public static string StatusName(StockStatus status) => status switch
     {
         StockStatus.Available => "Налична",

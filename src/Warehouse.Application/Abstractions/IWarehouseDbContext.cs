@@ -1,9 +1,11 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Warehouse.Application.ReadModels;
 using Warehouse.Domain.Administration;
 using Warehouse.Domain.Catalog;
 using Warehouse.Domain.Documents;
@@ -88,6 +90,15 @@ public interface IWarehouseDbContext : IAsyncDisposable
     DbSet<UserPreference> UserPreferences { get; }
 
     DbSet<LabelTemplate> LabelTemplates { get; }
+
+    /// <summary>Изглед vw_DocumentRegister (само за четене).</summary>
+    IQueryable<DocumentRegisterRow> DocumentRegister { get; }
+
+    /// <summary>Изглед vw_ProductCatalog (само за четене).</summary>
+    IQueryable<ProductCatalogRow> ProductCatalog { get; }
+
+    /// <summary>Изглед vw_StockBalanceDetails (само за четене).</summary>
+    IQueryable<StockBalanceDetailsRow> StockBalanceDetails { get; }
 
     /// <summary>Достъп до транзакции за операции, които трябва да са атомарни (приключване на документ).</summary>
     DatabaseFacade Database { get; }

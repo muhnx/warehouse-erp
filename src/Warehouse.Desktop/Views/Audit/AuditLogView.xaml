@@ -34,6 +34,8 @@
                 </TextBox.InputBindings>
             </TextBox>
             <Button Content="_Търси" Command="{Binding SearchCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,4" />
+            <TextBlock Text="Търсене…" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" Margin="0,0,8,0"
+                       Visibility="{Binding IsSearching, Converter={StaticResource BoolToVisibility}}" />
             <Button Content="Обнови (F5)" Command="{Binding RefreshCommand}" />
             <Button Content="_Проверка на целостта" Command="{Binding VerifyCommand}"
                     ToolTip="Проверява веригата от контролни суми и открива променени или изтрити записи" />

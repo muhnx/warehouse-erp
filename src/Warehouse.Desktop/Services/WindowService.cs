@@ -19,6 +19,17 @@ public sealed class WindowService : IWindowService
 
     public void ShutdownApplication() => System.Windows.Application.Current.Shutdown(0);
 
+    public void HideMainWindow() => System.Windows.Application.Current.MainWindow?.Hide();
+
+    public void ShowMainWindow()
+    {
+        if (System.Windows.Application.Current.MainWindow is { } main)
+        {
+            main.Show();
+            main.Activate();
+        }
+    }
+
     public bool ShowDialog(DialogViewModelBase viewModel)
     {
         ArgumentNullException.ThrowIfNull(viewModel);

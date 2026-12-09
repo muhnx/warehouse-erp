@@ -1,6 +1,8 @@
 using System;
+using System.Linq;
 using Microsoft.EntityFrameworkCore;
 using Warehouse.Application.Abstractions;
+using Warehouse.Application.ReadModels;
 using Warehouse.Domain.Administration;
 using Warehouse.Domain.Catalog;
 using Warehouse.Domain.Documents;
@@ -87,6 +89,12 @@ public sealed class WarehouseDbContext : DbContext, IWarehouseDbContext
     public DbSet<UserPreference> UserPreferences => Set<UserPreference>();
 
     public DbSet<LabelTemplate> LabelTemplates => Set<LabelTemplate>();
+
+    public IQueryable<DocumentRegisterRow> DocumentRegister => Set<DocumentRegisterRow>().AsNoTracking();
+
+    public IQueryable<ProductCatalogRow> ProductCatalog => Set<ProductCatalogRow>().AsNoTracking();
+
+    public IQueryable<StockBalanceDetailsRow> StockBalanceDetails => Set<StockBalanceDetailsRow>().AsNoTracking();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

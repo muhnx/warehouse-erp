@@ -1,0 +1,51 @@
+<UserControl x:Class="Warehouse.Desktop.Views.Security.RegisterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:Warehouse.Desktop.ViewModels.Security"
+             xmlns:b="clr-namespace:Warehouse.Desktop.Behaviors"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:RegisterViewModel}">
+    <DockPanel>
+        <TextBlock DockPanel.Dock="Top" TextWrapping="Wrap" Style="{StaticResource HintTextStyle}" Margin="0,0,0,12"
+                   Text="Новият профил получава роля „Наблюдател“ (само преглед). Администраторът може да даде още права и достъп до складове." />
+
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="_Регистрация" Command="{Binding RegisterCommand}" IsDefault="True" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
+            <Button Content="_Отказ" Command="{Binding CancelCommand}" IsCancel="True" Margin="0" />
+        </StackPanel>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+            <StackPanel>
+                <Label Content="_Потребителско име:" Target="{Binding ElementName=UserNameBox}" />
+                <TextBox x:Name="UserNameBox" Text="{Binding UserName, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" MaxLength="50"
+                         b:FocusOnLoad.IsEnabled="True" AutomationProperties.Name="Потребителско име" />
+
+                <Label Content="_Име и фамилия:" Target="{Binding ElementName=FullNameBox}" Margin="0,8,0,0" />
+                <TextBox x:Name="FullNameBox" Text="{Binding FullName, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" MaxLength="150"
+                         AutomationProperties.Name="Име и фамилия" />
+
+                <Label Content="_Имейл (по желание):" Target="{Binding ElementName=EmailBox}" Margin="0,8,0,0" />
+                <TextBox x:Name="EmailBox" Text="{Binding Email, UpdateSourceTrigger=PropertyChanged, ValidatesOnNotifyDataErrors=True}" MaxLength="200"
+                         AutomationProperties.Name="Имейл" />
+
+                <Label Content="П_арола:" Target="{Binding ElementName=PasswordBox}" Margin="0,8,0,0" />
+                <PasswordBox x:Name="PasswordBox" b:PasswordBoxBinding.Password="{Binding Password, Mode=TwoWay}" MaxLength="128"
+                             AutomationProperties.Name="Парола" />
+                <TextBlock Text="{Binding PasswordError}" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="0,2,0,0"
+                           Visibility="{Binding PasswordError, Converter={StaticResource NullToVisibility}}" />
+
+                <Label Content="П_овторете паролата:" Target="{Binding ElementName=ConfirmBox}" Margin="0,8,0,0" />
+                <PasswordBox x:Name="ConfirmBox" b:PasswordBoxBinding.Password="{Binding ConfirmPassword, Mode=TwoWay}" MaxLength="128"
+                             AutomationProperties.Name="Повторете паролата" />
+                <TextBlock Text="{Binding ConfirmPasswordError}" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="0,2,0,0"
+                           Visibility="{Binding ConfirmPasswordError, Converter={StaticResource NullToVisibility}}" />
+
+                <TextBlock Text="{Binding PolicyText}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" Margin="0,8,0,0" />
+                <TextBlock Text="{Binding ErrorMessage}" Foreground="{DynamicResource ErrorBrush}" TextWrapping="Wrap" Margin="0,8,0,0"
+                           Visibility="{Binding ErrorMessage, Converter={StaticResource NullToVisibility}}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

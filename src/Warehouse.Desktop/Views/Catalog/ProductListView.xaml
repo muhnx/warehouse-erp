@@ -30,6 +30,8 @@
                       Margin="0,0,8,0" AutomationProperties.Name="Категория" />
             <CheckBox Content="_Включи неактивни" IsChecked="{Binding IncludeInactive}" />
             <Button Content="_Търси" Command="{Binding SearchCommand}" IsDefault="True" />
+            <TextBlock Text="Търсене…" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" Margin="0,0,8,0"
+                       Visibility="{Binding IsSearching, Converter={StaticResource BoolToVisibility}}" />
         </WrapPanel>
 
         <!-- Команди -->
@@ -37,6 +39,7 @@
             <Button Content="_Нов (Ins)" Command="{Binding NewCommand}" Style="{StaticResource PrimaryButtonStyle}" Margin="0,0,8,0" />
             <Button Content="_Отвори (Enter)" Command="{Binding EditCommand}" />
             <Button Content="_Активност" Command="{Binding ToggleActiveCommand}" ToolTip="Активиране или деактивиране на избрания артикул" />
+            <Button Content="Изт_рий (Del)" Command="{Binding DeleteCommand}" ToolTip="Изтриване на артикул, който не е използван в документи" />
             <Button Content="Обнови (F5)" Command="{Binding RefreshCommand}" />
             <Button Content="_Етикети..." Command="{Binding PrintLabelsCommand}" ToolTip="Печат на етикети с баркод за избрания артикул" />
             <Button Content="_Импорт..." Command="{Binding ImportCommand}" ToolTip="Импорт от CSV или Excel"
@@ -58,6 +61,7 @@
         <DataGrid ItemsSource="{Binding Items}" SelectedItem="{Binding SelectedItem}" b:GridColumn.Columns="{Binding Columns}" b:GridColumn.GroupBy="{Binding GroupByPath}" AutomationProperties.Name="Артикули">
             <DataGrid.InputBindings>
                 <KeyBinding Key="Enter" Command="{Binding EditCommand}" />
+                <KeyBinding Key="Delete" Command="{Binding DeleteCommand}" />
                 <MouseBinding Gesture="LeftDoubleClick" Command="{Binding EditCommand}" />
             </DataGrid.InputBindings>
             <DataGrid.Columns>

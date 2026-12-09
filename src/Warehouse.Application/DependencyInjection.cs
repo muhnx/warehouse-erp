@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddSingleton<IStockQueryService, StockQueryService>();
         services.AddSingleton<IInventoryService, InventoryService>();
         services.AddSingleton<IAuthenticationService, AuthenticationService>();
+        services.AddSingleton<IRegistrationService, RegistrationService>();
         services.AddSingleton<IDashboardService, DashboardService>();
         services.AddSingleton<Import.IImportService, Import.ImportService>();
         services.AddSingleton<IUserAdministrationService, UserAdministrationService>();
@@ -72,6 +73,8 @@ public static class DependencyInjection
         services.AddSingleton<IReportDefinition, ScrappedGoodsReport>();
         services.AddSingleton<IReportDefinition, ReservationsReport>();
         services.AddSingleton<IReportDefinition, BelowMinimumReport>();
+        services.AddSingleton<IReportDefinition, DocumentRegisterReport>();
+        services.AddSingleton<IReportDefinition, ProductCatalogReport>();
         services.AddSingleton<IReportDefinition, ReorderProposalReport>();
         services.AddSingleton<IReportDefinition, ExpiringBatchesReport>();
         services.AddSingleton<IReportDefinition, SlowMovingReport>();
