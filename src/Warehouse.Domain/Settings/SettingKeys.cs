@@ -22,4 +22,13 @@ public static class SettingKeys
 
     /// <summary>Дали от екрана за вход може да се създаде нов профил с роля „Наблюдател“ (true/false).</summary>
     public const string SelfRegistrationEnabled = "Security.SelfRegistration";
+
+    /// <summary>Префикс на автоматичните кодове на артикулите (напр. ART- → ART-00001). Може да е празен.</summary>
+    public const string ProductCodePrefix = "Codes.ProductPrefix";
+
+    /// <summary>Префикс на автоматичните кодове на складовете (напр. SKL- → SKL-01).</summary>
+    public const string WarehouseCodePrefix = "Codes.WarehousePrefix";
+
+    /// <summary>Префикс на автоматичните кодове на контрагентите (напр. K- → K-0001).</summary>
+    public const string PartnerCodePrefix = "Codes.PartnerPrefix";
 }

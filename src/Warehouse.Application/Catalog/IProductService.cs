@@ -14,6 +14,10 @@ public interface IProductService
     /// <summary>Търсене по баркод при сканиране. Връща null, ако баркодът не е намерен.</summary>
     Task<BarcodeLookupDto?> FindByBarcodeAsync(string barcode, CancellationToken cancellationToken = default);
 
+    /// <summary>Кодът, който ще получи нов артикул, ако полето „Код“ остане празно (само за показване).</summary>
+    Task<string> SuggestCodeAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Създава артикул. Ако <see cref="ProductEditModel.Code"/> е празен, кодът се генерира автоматично.</summary>
     Task<long> CreateAsync(ProductEditModel model, decimal purchasePrice, decimal salePrice, CancellationToken cancellationToken = default);
 
     Task UpdateAsync(long productId, long expectedVersion, ProductEditModel model, CancellationToken cancellationToken = default);
