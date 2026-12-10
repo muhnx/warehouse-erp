@@ -400,6 +400,25 @@ internal sealed class ImportService : IImportService
         return byName.Count == 1 ? byName[0] : null;
     }
 
+    /// <summary>
+    /// Разпределител на автоматични кодове за редовете без код. Кодовете, въведени във файла, се запазват предварително,
+    /// за да не ги получи автоматично по-ранен ред.
+    /// </summary>
+    private static async Task<CodeAllocator> CreateAutoCodeAllocatorAsync(
+        IWarehouseDbContext context, CodeSeries series, IQueryable<string> normalizedCodes, List<ImportRow> rows, CancellationToken cancellationToken)
+    {
+        CodeAllocator allocator = await AutoCodes.CreateAllocatorAsync(context, series, normalizedCodes, cancellationToken).ConfigureAwait(false);
+        foreach (ImportRow row in rows)
+        {
+            if (row.Get(ImportKinds.Code) is { } code)
+            {
+                allocator.Reserve(Codes.Normalize(code));
+            }
+        }
+
+        return allocator;
+    }
+
     // ---------------- Артикули ----------------
 
     private async Task PrepareProductsAsync(IWarehouseDbContext context, List<ImportRow> rows, ImportPlan plan, CancellationToken cancellationToken)
@@ -422,6 +441,8 @@ internal sealed class ImportService : IImportService
         var fileBarcodes = new HashSet<string>(StringComparer.Ordinal);
         DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
         var created = new List<(ImportRow Row, Product Product, IReadOnlyList<PriceHistory> History)>();
+        CodeAllocator autoCodes = await CreateAutoCodeAllocatorAsync(
+            context, CodeSeries.Products, context.Products.Select(p => p.NormalizedCode), rows, cancellationToken).ConfigureAwait(false);
 
         foreach (ImportRow row in rows)
         {
@@ -514,7 +535,7 @@ internal sealed class ImportService : IImportService
 
             try
             {
-                var product = new Product(code!, row.Get(ImportKinds.Name)!, unit.Id, categoryId);
+                var product = new Product(code ?? autoCodes.Next(), row.Get(ImportKinds.Name)!, unit.Id, categoryId);
                 product.UpdateDetails(row.Get(ImportKinds.Name)!, row.Get(ImportKinds.ShortName), row.Get(ImportKinds.Description), categoryId,
                     row.Get(ImportKinds.CatalogNumber), row.Get(ImportKinds.Manufacturer), supplierId, taxGroupId);
                 product.SetStockLimits(min, max, reorder);
@@ -565,6 +586,8 @@ internal sealed class ImportService : IImportService
             .ToHashSet(StringComparer.Ordinal);
         var fileCodes = new HashSet<string>(StringComparer.Ordinal);
         var created = new List<(ImportRow Row, BusinessPartner Partner)>();
+        CodeAllocator autoCodes = await CreateAutoCodeAllocatorAsync(
+            context, CodeSeries.Partners, context.BusinessPartners.Select(p => p.NormalizedCode), rows, cancellationToken).ConfigureAwait(false);
 
         foreach (ImportRow row in rows)
         {
@@ -617,7 +640,7 @@ internal sealed class ImportService : IImportService
             try
             {
                 string name = row.Get(ImportKinds.Name)!;
-                var partner = new BusinessPartner(code!, type, name, isSupplier, isCustomer);
+                var partner = new BusinessPartner(code ?? autoCodes.Next(), type, name, isSupplier, isCustomer);
                 partner.Update(type, name, row.Get(ImportKinds.Eik), row.Get(ImportKinds.VatNumber), row.Get(ImportKinds.Notes));
                 partner.UpdateContacts(row.Get(ImportKinds.Address), row.Get(ImportKinds.City), row.Get(ImportKinds.ContactPerson),
                     row.Get(ImportKinds.Phone), row.Get(ImportKinds.Email));

@@ -89,17 +89,33 @@ internal sealed class PartnerService : IPartnerService
         return new PartnerDetailsDto(partner.Id, partner.Version, partner.IsActive, ToModel(partner));
     }
 
+    public async Task<string> SuggestCodeAsync(CancellationToken cancellationToken = default)
+    {
+        await _permissions.EnsureAsync(Code(Resources.Partners, Operations.View), cancellationToken).ConfigureAwait(false);
+        await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+        return await NextCodeAsync(context, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<long> CreateAsync(PartnerEditModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
         await _permissions.EnsureAsync(Code(Resources.Partners, Operations.Edit), cancellationToken).ConfigureAwait(false);
         await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
-        var partner = new BusinessPartner(model.Code, model.Type, model.Name, model.IsSupplier, model.IsCustomer);
+        // Празен код = следващият автоматичен код (напр. K-0001).
+        bool autoCode = AutoCodes.IsAuto(model.Code);
+        string code = autoCode ? await NextCodeAsync(context, cancellationToken).ConfigureAwait(false) : model.Code;
+        var partner = new BusinessPartner(code, model.Type, model.Name, model.IsSupplier, model.IsCustomer);
         Apply(partner, model);
         await EnsureUniqueAsync(context, partner, cancellationToken).ConfigureAwait(false);
         context.BusinessPartners.Add(partner);
-        await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
-        await _audit.AddAsync(context, AuditActions.Create, EntityType, Id(partner.Id), newValues: model, cancellationToken: cancellationToken)
+        await AutoCodes.SaveNewAsync(
+                context,
+                autoCode,
+                async () => partner.ChangeCode(await NextCodeAsync(context, cancellationToken).ConfigureAwait(false)),
+                cancellationToken)
+            .ConfigureAwait(false);
+        await _audit.AddAsync(context, AuditActions.Create, EntityType, Id(partner.Id), newValues: model with { Code = partner.Code },
+                cancellationToken: cancellationToken)
             .ConfigureAwait(false);
         await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
         return partner.Id;
@@ -112,6 +128,11 @@ internal sealed class PartnerService : IPartnerService
         await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
         BusinessPartner partner = await LoadAsync(context, partnerId, expectedVersion, cancellationToken).ConfigureAwait(false);
         PartnerEditModel before = ToModel(partner);
+        if (AutoCodes.IsAuto(model.Code))
+        {
+            model = model with { Code = partner.Code };
+        }
+
         partner.ChangeCode(model.Code);
         partner.SetRoles(model.IsSupplier, model.IsCustomer);
         Apply(partner, model);
@@ -194,6 +215,9 @@ internal sealed class PartnerService : IPartnerService
         IsSupplier = p.IsSupplier,
         IsCustomer = p.IsCustomer,
     };
+
+    private static Task<string> NextCodeAsync(IWarehouseDbContext context, CancellationToken cancellationToken) =>
+        AutoCodes.NextAsync(context, CodeSeries.Partners, context.BusinessPartners.Select(p => p.NormalizedCode), cancellationToken);
 
     private static async Task EnsureUniqueAsync(IWarehouseDbContext context, BusinessPartner partner, CancellationToken cancellationToken)
     {

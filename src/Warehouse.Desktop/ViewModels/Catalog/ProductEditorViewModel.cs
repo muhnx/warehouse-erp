@@ -13,6 +13,7 @@ using Warehouse.Desktop.Navigation;
 using Warehouse.Desktop.Presentation;
 using Warehouse.Desktop.Services;
 using Warehouse.Domain.Catalog;
+using Warehouse.Domain.Common;
 using static Warehouse.Domain.Security.PermissionCatalog;
 
 namespace Warehouse.Desktop.ViewModels.Catalog;
@@ -29,6 +30,8 @@ public sealed partial class ProductEditorViewModel : DialogViewModelBase, ILoada
     private long? _productId;
     private long _version;
     private string _code = string.Empty;
+    private string _codePlaceholder = string.Empty;
+    private string _initialBarcode = string.Empty;
     private string _name = string.Empty;
     private string? _shortName;
     private string? _description;
@@ -117,6 +120,20 @@ public sealed partial class ProductEditorViewModel : DialogViewModelBase, ILoada
     {
         get => _code;
         set => SetAndValidate(ref _code, value);
+    }
+
+    /// <summary>Сивата подсказка в празното поле „Код“, например „Автоматично: ART-00012“.</summary>
+    public string CodePlaceholder
+    {
+        get => _codePlaceholder;
+        private set => SetProperty(ref _codePlaceholder, value);
+    }
+
+    /// <summary>Баркод, въведен още при създаването на артикула (по желание). Записва се като основен баркод.</summary>
+    public string InitialBarcode
+    {
+        get => _initialBarcode;
+        set => SetProperty(ref _initialBarcode, value);
     }
 
     public string Name
@@ -400,6 +417,8 @@ public sealed partial class ProductEditorViewModel : DialogViewModelBase, ILoada
             SelectedTaxGroup = TaxGroups[0];
             SelectedSupplier = Suppliers[0];
             SelectedBaseUnit = AllUnits.FirstOrDefault(u => u.Code == "бр") ?? AllUnits.FirstOrDefault();
+            string nextCode = await _products.SuggestCodeAsync(cancellationToken).ConfigureAwait(true);
+            CodePlaceholder = $"Автоматично: {nextCode}";
         }
 
         ValidateAll();
@@ -416,6 +435,8 @@ public sealed partial class ProductEditorViewModel : DialogViewModelBase, ILoada
         }
 
         ProductEditModel model = BuildModel();
+        bool isNew = ProductId is null;
+        string barcode = InitialBarcode.Trim();
         bool saved;
         if (ProductId is long id)
         {
@@ -424,11 +445,29 @@ public sealed partial class ProductEditorViewModel : DialogViewModelBase, ILoada
         else
         {
             long newId = 0;
-            saved = await RunAsync(async ct => newId = await _products.CreateAsync(model, PurchasePrice, SalePrice, ct).ConfigureAwait(true), "Създаване на артикул")
+            await RunAsync(
+                    async ct =>
+                    {
+                        // Баркодът се проверява преди създаването, за да не остане артикул без баркода, който потребителят е въвел.
+                        if (barcode.Length > 0 && await _products.FindByBarcodeAsync(barcode, ct).ConfigureAwait(true) is { } owner)
+                        {
+                            throw new DomainException($"Баркодът {barcode} вече се използва от артикул {owner.Code} „{owner.Name}“.");
+                        }
+
+                        newId = await _products.CreateAsync(model, PurchasePrice, SalePrice, ct).ConfigureAwait(true);
+                        if (barcode.Length > 0)
+                        {
+                            await _products.AddBarcodeAsync(newId, barcode, null, isPrimary: true, ct).ConfigureAwait(true);
+                        }
+                    },
+                    "Създаване на артикул")
                 .ConfigureAwait(true);
+            saved = newId != 0;
             if (saved)
             {
                 ProductId = newId;
+                InitialBarcode = string.Empty;
+                CodePlaceholder = string.Empty;
             }
         }
 
@@ -439,7 +478,9 @@ public sealed partial class ProductEditorViewModel : DialogViewModelBase, ILoada
 
         WasSaved = true;
         await RunAsync(ct => LoadProductAsync(ProductId!.Value, ct), Title).ConfigureAwait(true);
-        Services.Dialogs.ShowInformation("Артикулът е записан. Можете да добавите мерни единици и баркодове.");
+        Services.Dialogs.ShowInformation(isNew
+            ? $"Артикулът е записан с код {Code}. Ако е нужно, добавете още баркодове и мерни единици в съседните раздели."
+            : "Артикулът е записан.");
     }
 
     [RelayCommand]
@@ -643,11 +684,8 @@ public sealed partial class ProductEditorViewModel : DialogViewModelBase, ILoada
 
     private void ValidateAll()
     {
-        Require(string.IsNullOrWhiteSpace(Code), nameof(Code), "Въведете код.");
-        if (!string.IsNullOrWhiteSpace(Code))
-        {
-            Require(Code.Trim().Length > Product.MaxCodeLength, nameof(Code), $"Кодът е до {Product.MaxCodeLength} знака.");
-        }
+        // Кодът не е задължителен: празен код при нов артикул се генерира автоматично, а при редакция остава същият.
+        Require(Code.Trim().Length > Product.MaxCodeLength, nameof(Code), $"Кодът е до {Product.MaxCodeLength} знака.");
 
         Require(string.IsNullOrWhiteSpace(Name), nameof(Name), "Въведете наименование.");
         if (!string.IsNullOrWhiteSpace(Name))

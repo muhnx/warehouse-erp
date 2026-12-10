@@ -20,5 +20,8 @@ public static class DefaultSettings
         [SettingKeys.LoginMaxFailedAttempts] = "5",
         [SettingKeys.LoginLockoutMinutes] = "15",
         [SettingKeys.SelfRegistrationEnabled] = "true",
+        [SettingKeys.ProductCodePrefix] = "ART-",
+        [SettingKeys.WarehouseCodePrefix] = "SKL-",
+        [SettingKeys.PartnerCodePrefix] = "K-",
     };
 }

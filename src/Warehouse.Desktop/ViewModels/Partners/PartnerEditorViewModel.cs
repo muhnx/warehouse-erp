@@ -20,6 +20,7 @@ public sealed partial class PartnerEditorViewModel : DialogViewModelBase, ILoada
     private long? _partnerId;
     private long _version;
     private string _code = string.Empty;
+    private string _codePlaceholder = string.Empty;
     private ChoiceItem<PartnerType> _selectedType;
     private string _name = string.Empty;
     private string? _eik;
@@ -88,6 +89,13 @@ public sealed partial class PartnerEditorViewModel : DialogViewModelBase, ILoada
     {
         get => _code;
         set => SetAndValidate(ref _code, value);
+    }
+
+    /// <summary>Сивата подсказка в празното поле „Код“, например „Автоматично: K-0007“.</summary>
+    public string CodePlaceholder
+    {
+        get => _codePlaceholder;
+        private set => SetProperty(ref _codePlaceholder, value);
     }
 
     public string Name
@@ -201,6 +209,11 @@ public sealed partial class PartnerEditorViewModel : DialogViewModelBase, ILoada
             IsCustomer = data.IsCustomer;
             OnPropertyChanged(nameof(Title));
         }
+        else
+        {
+            string nextCode = await _partners.SuggestCodeAsync(cancellationToken).ConfigureAwait(true);
+            CodePlaceholder = $"Автоматично: {nextCode}";
+        }
 
         Validate();
     }
@@ -248,11 +261,8 @@ public sealed partial class PartnerEditorViewModel : DialogViewModelBase, ILoada
 
     private void Validate()
     {
-        Require(string.IsNullOrWhiteSpace(Code), nameof(Code), "Въведете код.");
-        if (!string.IsNullOrWhiteSpace(Code))
-        {
-            Require(Code.Trim().Length > BusinessPartner.MaxCodeLength, nameof(Code), $"Кодът е до {BusinessPartner.MaxCodeLength} знака.");
-        }
+        // Празен код = автоматичен код при създаване; при редакция кодът остава същият.
+        Require(Code.Trim().Length > BusinessPartner.MaxCodeLength, nameof(Code), $"Кодът е до {BusinessPartner.MaxCodeLength} знака.");
 
         Require(string.IsNullOrWhiteSpace(Name), nameof(Name), "Въведете наименование.");
         Require(!IsSupplier && !IsCustomer, nameof(IsCustomer), "Изберете поне една роля – доставчик или клиент.");

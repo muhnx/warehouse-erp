@@ -1,18 +1,21 @@
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Warehouse.Application.Warehousing;
+using Warehouse.Desktop.Navigation;
 using Warehouse.Desktop.Services;
 using WarehouseEntity = Warehouse.Domain.Warehousing.Warehouse;
 
 namespace Warehouse.Desktop.ViewModels.Warehousing;
 
-/// <summary>Форма за склад: код, наименование, адрес и отговорно лице.</summary>
-public sealed partial class WarehouseEditorViewModel : DialogViewModelBase
+/// <summary>Форма за склад: наименование, код (по желание – иначе автоматичен), адрес и отговорно лице.</summary>
+public sealed partial class WarehouseEditorViewModel : DialogViewModelBase, ILoadable
 {
     private readonly IWarehouseService _warehouses;
     private long? _warehouseId;
     private long _version;
     private string _code = string.Empty;
+    private string _codePlaceholder = string.Empty;
     private string _name = string.Empty;
     private string? _address;
     private string? _responsiblePerson;
@@ -41,6 +44,16 @@ public sealed partial class WarehouseEditorViewModel : DialogViewModelBase
             }
         }
     }
+
+    /// <summary>Сивата подсказка в празното поле „Код“, например „Автоматично: SKL-02“.</summary>
+    public string CodePlaceholder
+    {
+        get => _codePlaceholder;
+        private set => SetProperty(ref _codePlaceholder, value);
+    }
+
+    /// <summary>Кодът на съществуващ склад не се променя.</summary>
+    public bool IsCodeReadOnly => _warehouseId is not null;
 
     public string Name
     {
@@ -76,6 +89,16 @@ public sealed partial class WarehouseEditorViewModel : DialogViewModelBase
         Address = warehouse.Address;
         ResponsiblePerson = warehouse.ResponsiblePerson;
         OnPropertyChanged(nameof(Title));
+        OnPropertyChanged(nameof(IsCodeReadOnly));
+    }
+
+    public async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        if (_warehouseId is null)
+        {
+            string nextCode = await _warehouses.SuggestWarehouseCodeAsync(cancellationToken).ConfigureAwait(true);
+            CodePlaceholder = $"Автоматично: {nextCode}";
+        }
     }
 
     [RelayCommand]
@@ -101,11 +124,8 @@ public sealed partial class WarehouseEditorViewModel : DialogViewModelBase
 
     private void Validate()
     {
-        Require(string.IsNullOrWhiteSpace(Code), nameof(Code), "Въведете код.");
-        if (!string.IsNullOrWhiteSpace(Code))
-        {
-            Require(Code.Trim().Length > WarehouseEntity.MaxCodeLength, nameof(Code), $"Кодът е до {WarehouseEntity.MaxCodeLength} знака.");
-        }
+        // Празен код = автоматичен код при запис.
+        Require(Code.Trim().Length > WarehouseEntity.MaxCodeLength, nameof(Code), $"Кодът е до {WarehouseEntity.MaxCodeLength} знака.");
 
         Require(string.IsNullOrWhiteSpace(Name), nameof(Name), "Въведете наименование.");
     }

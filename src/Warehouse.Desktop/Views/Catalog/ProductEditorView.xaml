@@ -43,61 +43,90 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
-                        <Label Grid.Row="0" Grid.Column="0" Content="_Код *:" Target="{Binding ElementName=CodeBox}" />
-                        <TextBox x:Name="CodeBox" Grid.Row="0" Grid.Column="1" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" MaxLength="50"
-                                 b:FocusOnLoad.IsEnabled="True" Margin="0,4,0,14" />
-
-                        <Label Grid.Row="0" Grid.Column="3" Content="_Категория:" Target="{Binding ElementName=CategoryBox}" />
-                        <ComboBox x:Name="CategoryBox" Grid.Row="0" Grid.Column="4" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
-                                  DisplayMemberPath="Name" Margin="0,4,0,14" />
+                        <!-- Подсказка за бързо въвеждане: задължителни са само наименованието и мерната единица. -->
+                        <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" Style="{StaticResource HintTextStyle}" Margin="0,0,0,10"
+                                   Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVisibility}}"
+                                   Text="Задължителни са само полетата със *. Кодът се попълва автоматично, ако го оставите празен. Натиснете Ctrl+S за запис." />
 
                         <Label Grid.Row="1" Grid.Column="0" Content="_Наименование *:" Target="{Binding ElementName=NameBox}" />
-                        <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" Margin="0,4,0,14" />
+                        <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="200"
+                                 b:FocusOnLoad.IsEnabled="True" Margin="0,4,0,14" />
 
-                        <Label Grid.Row="2" Grid.Column="0" Content="Кра_тко наименование:" Target="{Binding ElementName=ShortNameBox}" />
-                        <TextBox x:Name="ShortNameBox" Grid.Row="2" Grid.Column="1" Text="{Binding ShortName, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" Margin="0,4,0,14" />
+                        <Label Grid.Row="2" Grid.Column="0" Content="_Код:" Target="{Binding ElementName=CodeBox}" />
+                        <TextBox x:Name="CodeBox" Grid.Row="2" Grid.Column="1" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" MaxLength="50"
+                                 b:Placeholder.Text="{Binding CodePlaceholder}" Margin="0,4,0,14"
+                                 ToolTip="Оставете празно за автоматичен код. Можете да въведете и собствен код." />
 
-                        <Label Grid.Row="2" Grid.Column="3" Content="Основна _м. ед. *:" Target="{Binding ElementName=UnitBox}" />
-                        <ComboBox x:Name="UnitBox" Grid.Row="2" Grid.Column="4" ItemsSource="{Binding AllUnits}" SelectedItem="{Binding SelectedBaseUnit}"
+                        <Label Grid.Row="2" Grid.Column="3" Content="_Категория:" Target="{Binding ElementName=CategoryBox}" />
+                        <ComboBox x:Name="CategoryBox" Grid.Row="2" Grid.Column="4" ItemsSource="{Binding Categories}" SelectedItem="{Binding SelectedCategory}"
+                                  DisplayMemberPath="Name" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="3" Grid.Column="0" Content="Основна _м. ед. *:" Target="{Binding ElementName=UnitBox}" />
+                        <ComboBox x:Name="UnitBox" Grid.Row="3" Grid.Column="1" ItemsSource="{Binding AllUnits}" SelectedItem="{Binding SelectedBaseUnit}"
                                   DisplayMemberPath="Name" IsEnabled="{Binding CanChangeTracking}" Margin="0,4,0,14"
                                   ToolTip="Не може да се променя след първото складово движение" />
 
-                        <Label Grid.Row="3" Grid.Column="0" Content="Каталожен номер:" />
-                        <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding CatalogNumber}" MaxLength="100" Margin="0,4,0,14" />
+                        <Label Grid.Row="3" Grid.Column="3" Content="Кра_тко наименование:" Target="{Binding ElementName=ShortNameBox}" />
+                        <TextBox x:Name="ShortNameBox" Grid.Row="3" Grid.Column="4" Text="{Binding ShortName, UpdateSourceTrigger=PropertyChanged}" MaxLength="60" Margin="0,4,0,14" />
 
-                        <Label Grid.Row="3" Grid.Column="3" Content="Производител:" />
-                        <TextBox Grid.Row="3" Grid.Column="4" Text="{Binding Manufacturer}" MaxLength="150" Margin="0,4,0,14" />
+                        <!-- При нов артикул цените и баркодът се въвеждат направо тук, без да се минава през другите раздели. -->
+                        <Label Grid.Row="4" Grid.Column="0" Content="Покупна цена:"
+                               Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVisibility}}" />
+                        <TextBox Grid.Row="4" Grid.Column="1" Text="{Binding PurchasePrice, StringFormat=0.00##}" IsEnabled="{Binding CanSeePurchasePrice}"
+                                 b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,14" ToolTip="Без ДДС"
+                                 Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVisibility}}" />
 
-                        <Label Grid.Row="4" Grid.Column="0" Content="Доставчик по подразбиране:" />
-                        <ComboBox Grid.Row="4" Grid.Column="1" ItemsSource="{Binding Suppliers}" SelectedItem="{Binding SelectedSupplier}" DisplayMemberPath="Name" Margin="0,4,0,14" />
+                        <Label Grid.Row="4" Grid.Column="3" Content="Продажна цена:"
+                               Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVisibility}}" />
+                        <TextBox Grid.Row="4" Grid.Column="4" Text="{Binding SalePrice, StringFormat=0.00##}" IsEnabled="{Binding CanSeeSalePrice}"
+                                 b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,14" ToolTip="Без ДДС"
+                                 Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVisibility}}" />
 
-                        <Label Grid.Row="4" Grid.Column="3" Content="Данъчна група:" />
-                        <ComboBox Grid.Row="4" Grid.Column="4" ItemsSource="{Binding TaxGroups}" SelectedItem="{Binding SelectedTaxGroup}" DisplayMemberPath="Name" Margin="0,4,0,14" />
+                        <Label Grid.Row="5" Grid.Column="0" Content="_Баркод:" Target="{Binding ElementName=InitialBarcodeBox}"
+                               Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVisibility}}" />
+                        <TextBox x:Name="InitialBarcodeBox" Grid.Row="5" Grid.Column="1" Text="{Binding InitialBarcode, UpdateSourceTrigger=PropertyChanged}" MaxLength="50"
+                                 b:Placeholder.Text="по желание – сканирайте или въведете" Margin="0,4,0,14"
+                                 Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVisibility}}" />
 
-                        <Label Grid.Row="5" Grid.Column="0" Content="Мин. количество:" />
-                        <TextBox Grid.Row="5" Grid.Column="1" Text="{Binding MinQuantity, StringFormat=0.####}" b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,14" />
+                        <Label Grid.Row="6" Grid.Column="0" Content="Каталожен номер:" />
+                        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding CatalogNumber}" MaxLength="100" Margin="0,4,0,14" />
 
-                        <Label Grid.Row="5" Grid.Column="3" Content="Макс. количество:" />
-                        <TextBox Grid.Row="5" Grid.Column="4" Text="{Binding MaxQuantity, StringFormat=0.####, TargetNullValue=''}" b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,14" />
+                        <Label Grid.Row="6" Grid.Column="3" Content="Производител:" />
+                        <TextBox Grid.Row="6" Grid.Column="4" Text="{Binding Manufacturer}" MaxLength="150" Margin="0,4,0,14" />
 
-                        <Label Grid.Row="6" Grid.Column="0" Content="Точка за презареждане:" />
-                        <TextBox Grid.Row="6" Grid.Column="1" Text="{Binding ReorderPoint, StringFormat=0.####}" b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,14" />
+                        <Label Grid.Row="7" Grid.Column="0" Content="Доставчик по подразбиране:" />
+                        <ComboBox Grid.Row="7" Grid.Column="1" ItemsSource="{Binding Suppliers}" SelectedItem="{Binding SelectedSupplier}" DisplayMemberPath="Name" Margin="0,4,0,14" />
 
-                        <Label Grid.Row="6" Grid.Column="3" Content="Снимка:" />
-                        <DockPanel Grid.Row="6" Grid.Column="4" Margin="0,4,0,14">
+                        <Label Grid.Row="7" Grid.Column="3" Content="Данъчна група:" />
+                        <ComboBox Grid.Row="7" Grid.Column="4" ItemsSource="{Binding TaxGroups}" SelectedItem="{Binding SelectedTaxGroup}" DisplayMemberPath="Name" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="8" Grid.Column="0" Content="Мин. количество:" />
+                        <TextBox Grid.Row="8" Grid.Column="1" Text="{Binding MinQuantity, StringFormat=0.####}" b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="8" Grid.Column="3" Content="Макс. количество:" />
+                        <TextBox Grid.Row="8" Grid.Column="4" Text="{Binding MaxQuantity, StringFormat=0.####, TargetNullValue=''}" b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="9" Grid.Column="0" Content="Точка за презареждане:" />
+                        <TextBox Grid.Row="9" Grid.Column="1" Text="{Binding ReorderPoint, StringFormat=0.####}" b:SelectAllOnFocus.IsEnabled="True" Margin="0,4,0,14" />
+
+                        <Label Grid.Row="9" Grid.Column="3" Content="Снимка:" />
+                        <DockPanel Grid.Row="9" Grid.Column="4" Margin="0,4,0,14">
                             <Button DockPanel.Dock="Right" Content="Избор…" Command="{Binding PickImageCommand}" Margin="8,0,0,0" MinWidth="70" />
                             <TextBox Text="{Binding ImagePath}" />
                         </DockPanel>
 
-                        <StackPanel Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="5" Orientation="Horizontal" Margin="0,4,0,8" IsEnabled="{Binding CanChangeTracking}">
+                        <StackPanel Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="5" Orientation="Horizontal" Margin="0,4,0,8" IsEnabled="{Binding CanChangeTracking}">
                             <CheckBox Content="Проследяване по _партиди" IsChecked="{Binding TracksBatches}" />
                             <CheckBox Content="По _серийни номера" IsChecked="{Binding TracksSerialNumbers}" />
                             <CheckBox Content="Със _срок на годност" IsChecked="{Binding TracksExpiry}" ToolTip="Изисква проследяване по партиди" />
                         </StackPanel>
 
-                        <DockPanel Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="5">
+                        <DockPanel Grid.Row="11" Grid.Column="0" Grid.ColumnSpan="5">
                             <Image DockPanel.Dock="Right" Source="{Binding ImagePath, TargetNullValue={x:Null}}" MaxWidth="160" MaxHeight="120" Margin="16,0,0,0" Stretch="Uniform" />
                             <StackPanel>
                                 <Label Content="Описание:" />

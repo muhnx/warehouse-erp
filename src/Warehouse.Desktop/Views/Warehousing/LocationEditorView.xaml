@@ -24,9 +24,10 @@
             </Grid.RowDefinitions>
             <TextBlock Grid.Row="0" Text="Място:" Style="{StaticResource FormLabelStyle}" />
             <TextBlock Grid.Row="0" Grid.Column="1" Text="{Binding ParentText}" Style="{StaticResource ValueTextStyle}" />
-            <Label Grid.Row="1" Content="_Код *:" Target="{Binding ElementName=CodeBox}" />
+            <Label Grid.Row="1" Content="_Код:" Target="{Binding ElementName=CodeBox}" />
             <TextBox x:Name="CodeBox" Grid.Row="1" Grid.Column="1" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" MaxLength="20"
-                     IsReadOnly="{Binding IsRename}" b:FocusOnLoad.IsEnabled="True" Margin="0,4,0,14" />
+                     IsReadOnly="{Binding IsRename}" b:FocusOnLoad.IsEnabled="True" b:Placeholder.Text="{Binding CodePlaceholder}" Margin="0,4,0,14"
+                     ToolTip="Оставете празно за автоматичен код. Не може да съдържа тире „-“." />
             <Label Grid.Row="2" Content="_Наименование:" Target="{Binding ElementName=NameBox}" />
             <TextBox x:Name="NameBox" Grid.Row="2" Grid.Column="1" Text="{Binding Name}" MaxLength="100" Margin="0,4,0,14" />
         </Grid>

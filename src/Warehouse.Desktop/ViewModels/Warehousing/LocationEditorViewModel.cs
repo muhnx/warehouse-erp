@@ -1,6 +1,8 @@
+using System.Threading;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.Input;
 using Warehouse.Application.Warehousing;
+using Warehouse.Desktop.Navigation;
 using Warehouse.Desktop.Presentation;
 using Warehouse.Desktop.Services;
 using Warehouse.Domain.Enums;
@@ -9,7 +11,7 @@ using Warehouse.Domain.Warehousing;
 namespace Warehouse.Desktop.ViewModels.Warehousing;
 
 /// <summary>Ново складово място (под избраното) или смяна на наименованието на съществуващо.</summary>
-public sealed partial class LocationEditorViewModel : DialogViewModelBase
+public sealed partial class LocationEditorViewModel : DialogViewModelBase, ILoadable
 {
     private readonly IWarehouseService _warehouses;
     private long _warehouseId;
@@ -17,6 +19,7 @@ public sealed partial class LocationEditorViewModel : DialogViewModelBase
     private long? _locationId;
     private long _version;
     private string _code = string.Empty;
+    private string _codePlaceholder = string.Empty;
     private string? _name;
     private string _parentText = string.Empty;
     private LocationLevel _level = LocationLevel.Zone;
@@ -53,6 +56,13 @@ public sealed partial class LocationEditorViewModel : DialogViewModelBase
         }
     }
 
+    /// <summary>Сивата подсказка в празното поле „Код“, например „Автоматично: B“ или „Автоматично: 03“.</summary>
+    public string CodePlaceholder
+    {
+        get => _codePlaceholder;
+        private set => SetProperty(ref _codePlaceholder, value);
+    }
+
     public string? Name
     {
         get => _name;
@@ -81,6 +91,15 @@ public sealed partial class LocationEditorViewModel : DialogViewModelBase
         OnPropertyChanged(nameof(Code));
         OnPropertyChanged(nameof(IsRename));
         OnPropertyChanged(nameof(Title));
+    }
+
+    public async Task LoadAsync(CancellationToken cancellationToken)
+    {
+        if (!IsRename && _warehouseId != 0)
+        {
+            string nextCode = await _warehouses.SuggestLocationCodeAsync(_warehouseId, _parentId, cancellationToken).ConfigureAwait(true);
+            CodePlaceholder = nextCode.Length == 0 ? string.Empty : $"Автоматично: {nextCode}";
+        }
     }
 
     [RelayCommand]
@@ -112,10 +131,7 @@ public sealed partial class LocationEditorViewModel : DialogViewModelBase
 
     private void Validate()
     {
-        Require(!IsRename && string.IsNullOrWhiteSpace(Code), nameof(Code), "Въведете код.");
-        if (!string.IsNullOrWhiteSpace(Code))
-        {
-            Require(Code.Trim().Length > StorageLocation.MaxCodeLength, nameof(Code), $"Кодът е до {StorageLocation.MaxCodeLength} знака.");
-        }
+        // Празен код = следващият свободен код на това ниво (зони A, B…; останалите нива 01, 02…).
+        Require(Code.Trim().Length > StorageLocation.MaxCodeLength, nameof(Code), $"Кодът е до {StorageLocation.MaxCodeLength} знака.");
     }
 }
