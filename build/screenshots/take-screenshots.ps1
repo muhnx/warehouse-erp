@@ -10,7 +10,6 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Set-StrictMode -Version Latest
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
 
 $AE = [System.Windows.Automation.AutomationElement]
@@ -18,6 +17,7 @@ $TS = [System.Windows.Automation.TreeScope]
 $CT = [System.Windows.Automation.ControlType]
 $year = (Get-Date).Year
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
+Start-Transcript -Path (Join-Path $Out 'log.txt') -Force | Out-Null
 
 function Log([string] $Text) { Write-Host "  $Text" }
 function Cond($Property, $Value) { [System.Windows.Automation.PropertyCondition]::new($Property, $Value) }
@@ -56,15 +56,20 @@ function Shot($Window, [string] $Name) {
     if (-not $Window) { Log "Пропусната снимка $Name"; return }
     try {
         try { $Window.SetFocus() } catch { }
-        Start-Sleep -Milliseconds 700
+        # Мишката встрани, за да не се показват подсказки; без невидимите рамки на Windows (по 7 px отстрани и отдолу).
+        [System.Windows.Forms.Cursor]::Position = [System.Drawing.Point]::new(5, [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height - 5)
+        Start-Sleep -Milliseconds 900
         $b = $Window.Current.BoundingRectangle
-        $bitmap = [System.Drawing.Bitmap]::new([int]$b.Width, [int]$b.Height)
+        $screen = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+        $x = [Math]::Max([int]$b.X + 7, 0); $y = [Math]::Max([int]$b.Y, 0)
+        $right = [Math]::Min([int]($b.X + $b.Width) - 7, $screen.Width); $bottom = [Math]::Min([int]($b.Y + $b.Height) - 7, $screen.Height - 40)
+        $bitmap = [System.Drawing.Bitmap]::new($right - $x, $bottom - $y)
         $g = [System.Drawing.Graphics]::FromImage($bitmap)
-        $g.CopyFromScreen([int]$b.X, [int]$b.Y, 0, 0, $bitmap.Size)
+        $g.CopyFromScreen($x, $y, 0, 0, $bitmap.Size)
         $path = Join-Path $Out "$Name.png"
         $bitmap.Save($path, [System.Drawing.Imaging.ImageFormat]::Png)
+        Log "Снимка: $Name ($($bitmap.Width)x$($bitmap.Height))"
         $g.Dispose(); $bitmap.Dispose()
-        Log "Снимка: $Name ($([int]$b.Width)x$([int]$b.Height))"
     }
     catch { Log "Снимката $Name не стана: $($_.Exception.Message)" }
 }
@@ -152,7 +157,7 @@ function Select-ListItem($Scope, [string] $ListName, [string] $Text) {
 
 function Close-Dialogs {
     for ($i = 0; $i -lt 4; $i++) {
-        $dialogs = Get-Dialogs
+        $dialogs = @(Get-Dialogs)
         if ($dialogs.Count -eq 0) { return }
         foreach ($d in $dialogs) {
             try {
