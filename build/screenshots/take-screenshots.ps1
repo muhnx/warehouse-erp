@@ -184,7 +184,13 @@ function Close-Dialogs {
         foreach ($d in $dialogs) {
             try {
                 Log "Затварям '$($d.Current.Name)'"
-                $d.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close()
+                $answer = $null
+                foreach ($n in 'No', 'Не', 'OK', 'Cancel') {
+                    $answer = $d.FindFirst($TS::Children, (All2 (Cond $AE::NameProperty $n) (Cond $AE::ControlTypeProperty $CT::Button)))
+                    if ($answer) { break }
+                }
+                if ($answer) { $answer.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
+                else { $d.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() }
             }
             catch { [System.Windows.Forms.SendKeys]::SendWait('{ESC}') }
             Start-Sleep -Seconds 1
