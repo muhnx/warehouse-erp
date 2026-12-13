@@ -56,11 +56,11 @@ function Wait-Window([string] $Like, [int] $Seconds = 20) {
     return $null
 }
 
-function Shot($Window, [string] $Name) {
+function Shot($Window, [string] $Name, [switch] $NoFocus) {
     if (-not $Window) { Log "Пропусната снимка $Name"; return }
     try {
-        try { $Window.SetFocus() } catch { }
-        if ($script:main -and [System.Windows.Automation.Automation]::Compare($Window, $script:main)) {
+        if (-not $NoFocus) { try { $Window.SetFocus() } catch { } }
+        if (-not $NoFocus -and $script:main -and [System.Windows.Automation.Automation]::Compare($Window, $script:main)) {
             # Фокусът върху ред от таблица скрива подсказките, които WPF показва при фокус от клавиатурата.
             $target = $null
             foreach ($grid in @($Window.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::DataGrid)))) {
@@ -329,16 +329,18 @@ Step 'Продажба над наличното' {
         $editor = Get-Dialogs | Select-Object -First 1
         Shot $editor '20-chernova'
         if (Click $editor 'Приключи (F9)' -Wait 3) {
-            $confirm = Get-Dialogs | Where-Object { -not [System.Windows.Automation.Automation]::Compare($_, $editor) } | Select-Object -First 1
-            if ($confirm) {
-                Log "Потвърждение: '$($confirm.Current.Name)'"
-                $yes = @('Yes', 'Да', 'OK') | ForEach-Object { Find-Button $confirm $_ } | Where-Object { $_ } | Select-Object -First 1
-                if ($yes) { try { $yes.SetFocus() } catch { }; Start-Sleep -Milliseconds 500; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 4 }
-                else { Log "Няма бутон Yes: $(($confirm.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::Button)) | ForEach-Object { $_.Current.Name }) -join ', ')" }
-                $err = Get-Dialogs | Where-Object { -not [System.Windows.Automation.Automation]::Compare($_, $editor) } | Select-Object -First 1
-                if ($err) { Log "Съобщение: '$($err.Current.Name)'"; Shot $editor '21-nedostatachna-nalichnost'; Shot $err '21b-nedostatachna-nalichnost-saobshtenie' }
-            }
+            # Потвърждението (MessageBox) е на преден план: Enter = „Да“.
+            Shot $editor '20b-potvarjdenie' -NoFocus
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Seconds 4
+            Shot $editor '21-nedostatachna-nalichnost' -NoFocus
+            $err = Get-AllWindows | Where-Object { $_.Current.Name -and $_.Current.Name -notlike 'Складова*' -and $_.Current.Name -notlike 'Продажба*' } | Select-Object -First 1
+            if ($err) { Log "Съобщение: '$($err.Current.Name)'"; Shot $err '21b-nedostatachna-nalichnost-saobshtenie' -NoFocus }
+            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            Start-Sleep -Seconds 2
         }
+        Click $editor 'Затвори' | Out-Null
+        if (Get-Dialogs) { [System.Windows.Forms.SendKeys]::SendWait('n'); Start-Sleep 1; Click $editor 'Затвори' | Out-Null }
     }
 }
 
