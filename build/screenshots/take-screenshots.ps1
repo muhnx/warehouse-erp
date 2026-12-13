@@ -125,11 +125,11 @@ function Go([string] $Title) {
 }
 
 function Select-Row($Scope, [string] $GridName, [string] $Text) {
-    $grid = $null
-    if ($GridName) {
-        $grid = $Scope.FindFirst($TS::Descendants, (All2 (Cond $AE::NameProperty $GridName) (Cond $AE::ControlTypeProperty $CT::DataGrid)))
-    }
-    if (-not $grid) { $grid = $Scope.FindFirst($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::DataGrid)) }
+    # Скритите екрани (напр. „Начало“) остават в дървото, затова се взимат само видимите таблици.
+    $grids = @($Scope.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::DataGrid)) | Where-Object { -not $_.Current.IsOffscreen })
+    $grid = $grids | Where-Object { $_.Current.Name -eq $GridName } | Select-Object -First 1
+    if (-not $grid) { $grid = $grids | Select-Object -First 1 }
+    Log "Таблици: $(($grids | ForEach-Object { $_.Current.Name }) -join ', ')" 
     if (-not $grid) { Log "Няма таблица '$GridName'"; return $false }
     $rows = @($grid.FindAll($TS::Children, (Cond $AE::ControlTypeProperty $CT::DataItem)))
     $row = $null
