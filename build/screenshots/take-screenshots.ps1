@@ -30,9 +30,12 @@ function Get-TopWindows {
 # Всички прозорци на процеса: горните и притежаваните (диалози, MessageBox), които UIA показва като деца.
 function Get-AllWindows {
     $result = [System.Collections.Generic.List[object]]::new()
-    foreach ($top in Get-TopWindows) {
-        $result.Add($top)
-        foreach ($child in @($top.FindAll($TS::Children, (Cond $AE::ControlTypeProperty $CT::Window)))) { $result.Add($child) }
+    $queue = [System.Collections.Generic.Queue[object]]::new()
+    foreach ($top in Get-TopWindows) { $queue.Enqueue($top) }
+    while ($queue.Count -gt 0) {
+        $w = $queue.Dequeue()
+        $result.Add($w)
+        foreach ($child in @($w.FindAll($TS::Children, (Cond $AE::ControlTypeProperty $CT::Window)))) { $queue.Enqueue($child) }
     }
     return $result
 }
@@ -177,6 +180,7 @@ function Close-Dialogs {
     for ($i = 0; $i -lt 4; $i++) {
         $dialogs = @(Get-Dialogs)
         if ($dialogs.Count -eq 0) { return }
+        [array]::Reverse($dialogs)
         foreach ($d in $dialogs) {
             try {
                 Log "Затварям '$($d.Current.Name)'"
