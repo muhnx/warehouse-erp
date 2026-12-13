@@ -41,7 +41,8 @@ function Get-AllWindows {
 }
 
 function Get-Dialogs {
-    @(Get-AllWindows | Where-Object { -not $script:main -or -not [System.Windows.Automation.Automation]::Compare($_, $script:main) })
+    # Без безименните изскачащи прозорци (подсказки): Esc към тях връща главния прозорец на „Начало“.
+    @(Get-AllWindows | Where-Object { $_.Current.Name -and (-not $script:main -or -not [System.Windows.Automation.Automation]::Compare($_, $script:main)) })
 }
 
 function Wait-Window([string] $Like, [int] $Seconds = 20) {
@@ -192,7 +193,7 @@ function Close-Dialogs {
                 if ($answer) { $answer.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke() }
                 else { $d.GetCurrentPattern([System.Windows.Automation.WindowPattern]::Pattern).Close() }
             }
-            catch { [System.Windows.Forms.SendKeys]::SendWait('{ESC}') }
+            catch { Log "Не се затвори: $($_.Exception.Message)" }
             Start-Sleep -Seconds 1
         }
     }
@@ -332,7 +333,8 @@ Step 'Продажба над наличното' {
             if ($confirm) {
                 Log "Потвърждение: '$($confirm.Current.Name)'"
                 $yes = @('Yes', 'Да', 'OK') | ForEach-Object { Find-Button $confirm $_ } | Where-Object { $_ } | Select-Object -First 1
-                if ($yes) { $yes.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 4 }
+                if ($yes) { try { $yes.SetFocus() } catch { }; Start-Sleep -Milliseconds 500; [System.Windows.Forms.SendKeys]::SendWait('{ENTER}'); Start-Sleep 4 }
+                else { Log "Няма бутон Yes: $(($confirm.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::Button)) | ForEach-Object { $_.Current.Name }) -join ', ')" }
                 $err = Get-Dialogs | Where-Object { -not [System.Windows.Automation.Automation]::Compare($_, $editor) } | Select-Object -First 1
                 if ($err) { Log "Съобщение: '$($err.Current.Name)'"; Shot $editor '21-nedostatachna-nalichnost'; Shot $err '21b-nedostatachna-nalichnost-saobshtenie' }
             }
@@ -362,10 +364,12 @@ Step 'Справки' {
 
 Step 'Потребители' { Go 'Потребители'; Shot $main '30-potrebiteli' }
 Step 'Потребител' {
+    Go 'Потребители'
     Select-Row $main 'Потребители' 'mpetrova' | Out-Null
     if (Click $main 'Редакция' -Index 0 -Wait 3) { Shot (Get-Dialogs | Select-Object -First 1) '32-potrebitel' }
 }
 Step 'Роли' {
+    Go 'Потребители'
     Select-Tab $main 'Роли и права'
     Shot $main '31-roli'
     Select-Row $main 'Роли' 'Складов служител' | Out-Null
@@ -374,7 +378,7 @@ Step 'Роли' {
     $b = $buttons | Where-Object { $_.Current.IsEnabled } | Select-Object -First 1
     if ($b) { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 3; Shot (Get-Dialogs | Select-Object -First 1) '31b-rolia' }
 }
-Step 'Политика за вход' { Select-Tab $main 'Политика за вход'; Shot $main '32b-politika' }
+Step 'Политика за вход' { Go 'Потребители'; Select-Tab $main 'Политика за вход'; Shot $main '32b-politika' }
 
 Step 'Журнал' { Go 'Журнал'; Shot $main '33-jurnal' }
 Step 'Проверка на целостта' {
