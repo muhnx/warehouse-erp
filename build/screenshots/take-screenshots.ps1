@@ -58,7 +58,12 @@ function Shot($Window, [string] $Name) {
         try { $Window.SetFocus() } catch { }
         if ($script:main -and [System.Windows.Automation.Automation]::Compare($Window, $script:main)) {
             # Фокусът върху ред от таблица скрива подсказките, които WPF показва при фокус от клавиатурата.
-            $target = $Window.FindFirst($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::DataItem))
+            $target = $null
+            foreach ($grid in @($Window.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::DataGrid)))) {
+                if ($grid.Current.IsOffscreen) { continue }
+                $target = $grid.FindFirst($TS::Children, (Cond $AE::ControlTypeProperty $CT::DataItem))
+                if ($target) { break }
+            }
             if (-not $target) { $target = $Window.FindFirst($TS::Descendants, (Cond $AE::NameProperty 'Смяна на парола')) }
             if ($target) { try { $target.SetFocus() } catch { } }
         }
