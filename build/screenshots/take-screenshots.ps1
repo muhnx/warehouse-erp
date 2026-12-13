@@ -17,9 +17,9 @@ $TS = [System.Windows.Automation.TreeScope]
 $CT = [System.Windows.Automation.ControlType]
 $year = (Get-Date).Year
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
-Start-Transcript -Path (Join-Path $Out 'log.txt') -Force | Out-Null
+$logFile = Join-Path $Out 'log.txt'
 
-function Log([string] $Text) { Write-Host "  $Text" }
+function Log([string] $Text) { Write-Host "  $Text"; Add-Content -Path $script:logFile -Value "  $Text" -Encoding utf8 }
 function Cond($Property, $Value) { [System.Windows.Automation.PropertyCondition]::new($Property, $Value) }
 function All2($A, $B) { [System.Windows.Automation.AndCondition]::new($A, $B) }
 
@@ -56,6 +56,12 @@ function Shot($Window, [string] $Name) {
     if (-not $Window) { Log "Пропусната снимка $Name"; return }
     try {
         try { $Window.SetFocus() } catch { }
+        if ($script:main -and [System.Windows.Automation.Automation]::Compare($Window, $script:main)) {
+            # Фокусът върху ред от таблица скрива подсказките, които WPF показва при фокус от клавиатурата.
+            $target = $Window.FindFirst($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::DataItem))
+            if (-not $target) { $target = $Window.FindFirst($TS::Descendants, (Cond $AE::NameProperty 'Смяна на парола')) }
+            if ($target) { try { $target.SetFocus() } catch { } }
+        }
         # Мишката встрани, за да не се показват подсказки; без невидимите рамки на Windows (по 7 px отстрани и отдолу).
         [System.Windows.Forms.Cursor]::Position = [System.Drawing.Point]::new(5, [System.Windows.Forms.Screen]::PrimaryScreen.Bounds.Height - 5)
         Start-Sleep -Milliseconds 900
@@ -142,7 +148,7 @@ function Select-Row($Scope, [string] $GridName, [string] $Text) {
 }
 
 function Select-ListItem($Scope, [string] $ListName, [string] $Text) {
-    $list = $Scope.FindFirst($TS::Descendants, (Cond $AE::NameProperty $ListName))
+    $list = $Scope.FindFirst($TS::Descendants, (All2 (Cond $AE::NameProperty $ListName) (Cond $AE::ControlTypeProperty $CT::List)))
     if (-not $list) { Log "Няма списък '$ListName'"; return $false }
     foreach ($item in @($list.FindAll($TS::Descendants, (Cond $AE::ControlTypeProperty $CT::ListItem)))) {
         if ($item.Current.Name -eq $Text -or $item.FindFirst($TS::Descendants, (Cond $AE::NameProperty $Text))) {
@@ -153,6 +159,13 @@ function Select-ListItem($Scope, [string] $ListName, [string] $Text) {
     }
     Log "Няма '$Text' в '$ListName'"
     return $false
+}
+
+function Select-Tab($Scope, [string] $Name) {
+    $tab = $Scope.FindFirst($TS::Descendants, (All2 (Cond $AE::NameProperty $Name) (Cond $AE::ControlTypeProperty $CT::TabItem)))
+    if (-not $tab) { Log "Няма раздел '$Name'"; return }
+    $tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+    Start-Sleep -Seconds 2
 }
 
 function Close-Dialogs {
@@ -171,13 +184,13 @@ function Close-Dialogs {
 }
 
 function Step([string] $Name, [scriptblock] $Body) {
-    Write-Host "== $Name"
+    Write-Host "== $Name"; Add-Content -Path $script:logFile -Value "== $Name" -Encoding utf8
     try { & $Body } catch { Log "ГРЕШКА в '$Name': $($_.Exception.Message)" }
     if ($script:main) { Close-Dialogs }
 }
 
 # Резолюция по-голяма от 1024x768, ако сървърът позволява.
-try { Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction Stop; Log 'Резолюция 1600x900' } catch { Log "Резолюцията не е сменена: $($_.Exception.Message)" }
+try { Set-DisplayResolution -Width 1600 -Height 900 -Force -ErrorAction Stop | Out-Null; Log 'Резолюция 1600x900' } catch { Log "Резолюцията не е сменена: $($_.Exception.Message)" }
 
 $app = Start-Process -FilePath $Exe -PassThru
 $script:appPid = $app.Id
@@ -333,14 +346,20 @@ Step 'Справки' {
 }
 
 Step 'Потребители' { Go 'Потребители'; Shot $main '30-potrebiteli' }
-Step 'Роля' {
-    Select-Row $main 'Роли' 'Складов служител' | Out-Null
-    if (Click $main 'Редакция' -Index 1 -Wait 3) { Shot (Get-Dialogs | Select-Object -First 1) '31-rolia' }
-}
 Step 'Потребител' {
     Select-Row $main 'Потребители' 'mpetrova' | Out-Null
     if (Click $main 'Редакция' -Index 0 -Wait 3) { Shot (Get-Dialogs | Select-Object -First 1) '32-potrebitel' }
 }
+Step 'Роли' {
+    Select-Tab $main 'Роли и права'
+    Shot $main '31-roli'
+    Select-Row $main 'Роли' 'Складов служител' | Out-Null
+    $buttons = @($main.FindAll($TS::Descendants, (All2 (Cond $AE::NameProperty 'Редакция') (Cond $AE::ControlTypeProperty $CT::Button))) | Where-Object { -not $_.Current.IsOffscreen })
+    Log "Бутони 'Редакция' на екрана: $($buttons.Count)"
+    $b = $buttons | Where-Object { $_.Current.IsEnabled } | Select-Object -First 1
+    if ($b) { $b.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); Start-Sleep 3; Shot (Get-Dialogs | Select-Object -First 1) '31b-rolia' }
+}
+Step 'Политика за вход' { Select-Tab $main 'Политика за вход'; Shot $main '32b-politika' }
 
 Step 'Журнал' { Go 'Журнал'; Shot $main '33-jurnal' }
 Step 'Проверка на целостта' {

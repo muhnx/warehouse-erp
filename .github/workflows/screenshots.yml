@@ -42,6 +42,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p /tmp/shots && cp artifacts/screenshots/* /tmp/shots/ || true
+          cp "$LOCALAPPDATA"/WarehouseErp/Logs/*.log /tmp/shots/ 2>/dev/null || true
+          cp "$LOCALAPPDATA"/WarehouseErp/*.log /tmp/shots/ 2>/dev/null || true
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git checkout --orphan shots
