@@ -1,0 +1,147 @@
+  Резолюция 1600x900
+  Снимка: 01-vhod (426x403)
+== Регистрация
+  Снимка: 02-registracia (466x613)
+== Грешна парола
+  Снимка: 03-vhod-greshka (426x403)
+  Снимка: 04-smiana-parola (446x453)
+  След смяната: 'Вход в системата'
+== Табло
+  Снимка: 05-tablo (1600x853)
+== Артикули
+  Снимка: 06-artikuli (1600x853)
+== Търсене
+  Снимка: 07-tarsene (1600x853)
+== Нов артикул
+  Снимка: 08-nov-artikul (866x673)
+  Затварям 'Нов артикул'
+== Артикул с партиди
+  Таблици: Артикули
+  Снимка: 09-artikul (866x673)
+  Затварям 'Артикул ART-00001'
+== Импорт
+  Снимка: 10-import (986x753)
+  Затварям 'Импорт на данни'
+== Етикети
+  Таблици: Артикули
+  Снимка: 11-etiketi (986x713)
+  Затварям 'Печат на етикети'
+== Контрагенти
+  Снимка: 12-kontragenti (1600x853)
+== Контрагент
+  Таблици: Контрагенти
+  Снимка: 13-kontragent (806x613)
+  Затварям 'Контрагент K-0001'
+== Складове
+  Таблици: Складове
+  Снимка: 14-skladove (1600x853)
+== Доставки
+  Снимка: 15-dostavki (1600x853)
+== Доставка
+  Таблици: Документи
+  Снимка: 16-dostavka (1166x733)
+  Затварям 'Доставка от доставчик DOS-2026-000005'
+== Сторнирана доставка
+  Таблици: Документи
+  Снимка: 17-storno (1166x733)
+  Затварям 'Доставка от доставчик DOS-2026-000006'
+== Изписвания
+  Снимка: 18-izpisvania (1600x853)
+== Продажба FEFO
+  Таблици: Документи
+  Снимка: 19-prodajba-fefo (1166x733)
+  Затварям 'Продажба / експедиция PRD-2026-000002'
+== Продажба над наличното
+  Таблици: Документи
+  Снимка: 20-chernova (1166x733)
+  Снимка: 20b-potvarjdenie (1166x733)
+  Снимка: 21-nedostatachna-nalichnost (1166x733)
+  Съобщение: 'Внимание'
+  Снимка: 21b-nedostatachna-nalichnost-saobshtenie (412x152)
+== Трансфери
+  Снимка: 22-transferi (1600x853)
+== Инвентаризации
+  Снимка: 23-inventarizacii (1600x853)
+== Инвентаризация
+  Таблици: Инвентаризации
+  Снимка: 24-inventarizacia (1086x713)
+  Затварям 'Инвентаризация INV-2026-000001'
+== Справки
+  Снимка: 25-spravka-Текуща-наличност (1600x853)
+  Снимка: 26-spravka-Оборотна-ведомост (1600x853)
+  Снимка: 27-spravka-Наличност-по-партиди (1600x853)
+  Снимка: 28-spravka-Изтичащи-срокове (1600x853)
+  Снимка: 29-spravka-Справка-по-клиенти (1600x853)
+== Потребители
+  Снимка: 30-potrebiteli (1600x853)
+== Потребител
+  Таблици: Потребители
+  Снимка: 32-potrebitel (846x653)
+  Затварям 'Потребител mpetrova'
+== Роли
+  Снимка: 31-roli (1600x853)
+  Таблици: Роли
+  Бутони 'Редакция' на екрана: 1
+  Снимка: 31b-rolia (806x693)
+  Затварям 'Роля Складов служител'
+== Политика за вход
+  Снимка: 32b-politika (1600x853)
+== Журнал
+  Снимка: 33-jurnal (1600x853)
+== Проверка на целостта
+  Снимка: 34-celost (1600x853)
+  Снимка: 34b-celost-saobshtenie (316x152)
+  Затварям 'Проверка на журнала'
+== Настройки
+  Снимка: 35-nastroiki (1600x853)
+== Архивиране
+  Снимка: 36-arhivirane (1600x853)
+== Помощ
+  Снимка: 37-pomosht (1600x853)
+== Тъмна тема
+  Снимка: 38-tamna-tema (1600x853)
+  Снимка: 39-tamna-tema-dostavki (1600x853)
+  01-vhod.png
+  02-registracia.png
+  03-vhod-greshka.png
+  04-smiana-parola.png
+  05-tablo.png
+  06-artikuli.png
+  07-tarsene.png
+  08-nov-artikul.png
+  09-artikul.png
+  10-import.png
+  11-etiketi.png
+  12-kontragenti.png
+  13-kontragent.png
+  14-skladove.png
+  15-dostavki.png
+  16-dostavka.png
+  17-storno.png
+  18-izpisvania.png
+  19-prodajba-fefo.png
+  20-chernova.png
+  20b-potvarjdenie.png
+  21-nedostatachna-nalichnost.png
+  21b-nedostatachna-nalichnost-saobshtenie.png
+  22-transferi.png
+  23-inventarizacii.png
+  24-inventarizacia.png
+  25-spravka-Текуща-наличност.png
+  26-spravka-Оборотна-ведомост.png
+  27-spravka-Наличност-по-партиди.png
+  28-spravka-Изтичащи-срокове.png
+  29-spravka-Справка-по-клиенти.png
+  30-potrebiteli.png
+  31-roli.png
+  31b-rolia.png
+  32-potrebitel.png
+  32b-politika.png
+  33-jurnal.png
+  34-celost.png
+  34b-celost-saobshtenie.png
+  35-nastroiki.png
+  36-arhivirane.png
+  37-pomosht.png
+  38-tamna-tema.png
+  39-tamna-tema-dostavki.png
