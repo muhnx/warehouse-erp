@@ -329,9 +329,9 @@ Step 'Продажба над наличното' {
         $editor = Get-Dialogs | Select-Object -First 1
         Shot $editor '20-chernova'
         if (Click $editor 'Приключи (F9)' -Wait 3) {
-            # Потвърждението (MessageBox) е на преден план: Enter = „Да“.
+            # Потвърждението (MessageBox) е на преден план; бутонът по подразбиране е „Не“, затова Y = „Да“.
             Shot $editor '20b-potvarjdenie' -NoFocus
-            [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+            [System.Windows.Forms.SendKeys]::SendWait('y')
             Start-Sleep -Seconds 4
             Shot $editor '21-nedostatachna-nalichnost' -NoFocus
             $err = Get-AllWindows | Where-Object { $_.Current.Name -and $_.Current.Name -notlike 'Складова*' -and $_.Current.Name -notlike 'Продажба*' } | Select-Object -First 1
