@@ -15,7 +15,8 @@ using Warehouse.Infrastructure;
 
 // Примерни данни за снимките на екраните: малка търговска фирма с храни и инструменти.
 // Всичко минава през същите услуги като в приложението, така че правилата (FEFO, наличности, журнал) важат.
-// Употреба: DemoData <път до warehouse.db> <папка за архиви>
+// Употреба: DemoData <път до warehouse.db> <папка за архиви> [--no-backup]
+// С --no-backup не се създава архив: така се получава примерната база data/warehouse-demo.db, която се предава с проекта.
 
 string databasePath = args.Length > 0 ? args[0] : Path.Combine(Path.GetTempPath(), "demo", "warehouse.db");
 string backupsFolder = args.Length > 1 ? args[1] : Path.Combine(Path.GetDirectoryName(databasePath)!, "..", "Backups");
@@ -247,6 +248,25 @@ await posting.ReverseAsync(wrong, (await documents.GetAsync(wrong)).Version, "Г
 await Draft(Sale(0, builder), Out(cheese, 50), Out(tape, 10));
 await Draft(Delivery(0, toolsSupplier, "0000098802"), In(gloves, 50, 2.15m, "B2"), In(screws, 40, 3.10m, "B2"));
 
+// Контролният пример от заданието: начална наличност 0, доставка 20, изписване 7 – остават 13.
+// Черновата за още 14 бр. е готова за демонстрация: при „Приключи“ програмата отказва и остатъкът остава 13.
+long control = await Product("Контролен артикул (пример от заданието)", toolsId, "бр", vat20, 1.50m, 2.50m, 15, supplier: toolsSupplier);
+await Post(Delivery(2, toolsSupplier, "0000098790"), In(control, 20, 1.50m, "B2"));
+await Post(new DocumentHeaderModel
+{
+    Type = DocumentType.InternalIssue,
+    DocumentDate = today.AddDays(-1),
+    SourceWarehouseId = mainId,
+    Notes = "Контролен пример: изписване на 7 бр.",
+}, Out(control, 7));
+await Draft(new DocumentHeaderModel
+{
+    Type = DocumentType.InternalIssue,
+    DocumentDate = today,
+    SourceWarehouseId = mainId,
+    Notes = "Контролен пример: опит за изписване на още 14 бр. (трябва да бъде отказан)",
+}, Out(control, 14));
+
 // --- Инвентаризация с разлика, чакаща одобрение ---
 var inventoryService = Get<IInventoryService>();
 long inventoryId = await inventoryService.CreateAsync(new InventoryCreateModel(
@@ -277,7 +297,10 @@ await users.CreateAsync(new UserEditModel
 }, "Temp-Pass-2026!");
 
 // --- Архив ---
-await Get<IBackupService>().CreateBackupAsync();
+if (!args.Contains("--no-backup"))
+{
+    await Get<IBackupService>().CreateBackupAsync();
+}
 
 Console.WriteLine($"Готово: {databasePath}");
 

@@ -9,3 +9,6 @@ artifacts/
 *.db
 *.db-shm
 *.db-wal
+
+# Примерната база се предава с проекта.
+!data/warehouse-demo.db

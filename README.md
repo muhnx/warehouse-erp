@@ -26,6 +26,7 @@ Microsoft.Extensions.DependencyInjection / Logging / Configuration, Serilog (ф�
 | 263 модулни и интеграционни теста, покритие в CI, 6 открити и коригирани дефекта (Етап 8) |
 | Self-contained публикуване, инсталатор (NSIS), преносим архив и проверка на инсталирането на чиста Windows машина в CI (Етап 9) |
 | Изход от профила, регистрация от екрана за вход, изтриване на неизползвани записи, търсене в реално време, SQL изгледи (след Етап 9) |
+| Автоматично кодиране, приемни тестове по заданието и примерна база `data/warehouse-demo.db` |
 
 ## Изисквания
 
@@ -48,6 +49,7 @@ Microsoft.Extensions.DependencyInjection / Logging / Configuration, Serilog (ф�
 | [docs/ui.md](docs/ui.md) | Всеки екран: предназначение, контроли, команди, валидации и права |
 | [docs/database.md](docs/database.md) | Схема на базата данни |
 | [docs/stage-1-analysis-and-design.md](docs/stage-1-analysis-and-design.md) | Изисквания, архитектура, случаи на употреба, бизнес правила, рискове и ограничения на SQLite |
+| [data/README.md](data/README.md) | Примерна база с данни и контролният пример от заданието (0 → +20 → −7 = 13, отказ за още 14) |
 
 ## Структура
 
