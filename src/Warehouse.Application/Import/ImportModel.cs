@@ -181,7 +181,7 @@ public static class ImportKinds
         },
         ImportKind.Products => new[]
         {
-            new ImportField(Code, "Код", true, "Уникален код на артикула", "код на артикул", "артикул", "code", "sku"),
+            new ImportField(Code, "Код", false, "Уникален код на артикула; празно – автоматичен код", "код на артикул", "артикул", "code", "sku"),
             new ImportField(Name, "Наименование", true, "Наименование", "име", "name"),
             new ImportField(Unit, "Мерна единица", true, "Код на основната мерна единица", "мярка", "м.ед.", "ме", "unit", "uom"),
             new ImportField(Category, "Категория", false, "Име или път на категорията", "група", "category"),
@@ -203,7 +203,7 @@ public static class ImportKinds
         },
         ImportKind.Partners => new[]
         {
-            new ImportField(Code, "Код", true, "Уникален код на контрагента", "код на контрагент", "code"),
+            new ImportField(Code, "Код", false, "Уникален код на контрагента; празно – автоматичен код", "код на контрагент", "code"),
             new ImportField(Name, "Наименование", true, "Наименование", "име", "фирма", "name"),
             new ImportField(PartnerType, "Вид", false, "Юридическо или физическо лице", "вид лице", "тип", "type"),
             new ImportField(Role, "Роля", false, "Доставчик, клиент или доставчик и клиент", "роли", "role"),

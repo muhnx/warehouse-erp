@@ -11,6 +11,10 @@ public interface IPartnerService
 
     Task<PartnerDetailsDto> GetAsync(long partnerId, CancellationToken cancellationToken = default);
 
+    /// <summary>Кодът, който ще получи нов контрагент, ако полето „Код“ остане празно (само за показване).</summary>
+    Task<string> SuggestCodeAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Създава контрагент. Ако кодът е празен, се генерира автоматично.</summary>
     Task<long> CreateAsync(PartnerEditModel model, CancellationToken cancellationToken = default);
 
     Task UpdateAsync(long partnerId, long expectedVersion, PartnerEditModel model, CancellationToken cancellationToken = default);

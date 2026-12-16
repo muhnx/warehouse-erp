@@ -144,6 +144,7 @@ public sealed class SettingsService : ISettingsService
             SettingKeys.BackupIntervalHours => Integer(trimmed, 0, 168, "Интервалът на автоматичното архивиране в часове"),
             SettingKeys.BackupOnExit or SettingKeys.AllowNegativeStock or SettingKeys.SelfRegistrationEnabled => Boolean(trimmed),
             SettingKeys.BackupFolder => Folder(trimmed),
+            SettingKeys.ProductCodePrefix or SettingKeys.WarehouseCodePrefix or SettingKeys.PartnerCodePrefix => CodePrefix(trimmed),
             _ => value,
         };
     }
@@ -156,6 +157,23 @@ public sealed class SettingsService : ISettingsService
         }
 
         return number.ToString(CultureInfo.InvariantCulture);
+    }
+
+    /// <summary>Префикс на автоматичните кодове: до 10 знака – букви, цифри, „-“, „_“, „.“ или „/“. Може да е празен.</summary>
+    private static string CodePrefix(string value)
+    {
+        const int maxLength = 10;
+        if (value.Length > maxLength)
+        {
+            throw new DomainException($"Префиксът на кодовете е до {maxLength} знака.");
+        }
+
+        if (value.Any(c => !char.IsLetterOrDigit(c) && c is not ('-' or '_' or '.' or '/')))
+        {
+            throw new DomainException("Префиксът на кодовете може да съдържа само букви, цифри и знаците - _ . /");
+        }
+
+        return value.ToUpperInvariant();
     }
 
     private static string Boolean(string value)

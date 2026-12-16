@@ -1,0 +1,55 @@
+name: Screenshots
+
+# Снимки на екраните с примерни данни за документацията и подготовката за защитата.
+# Снимките се записват в отделен клон, защото артефактите не се свалят от средата, в която се подготвя документацията.
+on:
+  push:
+    branches: [ "claude/project-thread-3whtae" ]
+    paths: [ "build/screenshots/**", ".github/workflows/screenshots.yml" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  screenshots:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Publish the application
+        run: dotnet publish src/Warehouse.Desktop/Warehouse.Desktop.csproj -c Release -r win-x64 --self-contained false -o out
+
+      - name: Fill the database with demo data
+        shell: pwsh
+        run: dotnet run --project build/screenshots/DemoData -c Release -- "$env:ProgramData\WarehouseErp\Data\warehouse.db" "$env:ProgramData\WarehouseErp\Backups"
+
+      - name: Take screenshots
+        shell: pwsh
+        run: ./build/screenshots/take-screenshots.ps1 -Exe out/WarehouseErp.exe -Out artifacts/screenshots
+
+      - name: Show application log
+        if: always()
+        shell: pwsh
+        run: Get-ChildItem "$env:LOCALAPPDATA\WarehouseErp" -Recurse -Filter *.log -ErrorAction SilentlyContinue | ForEach-Object { "--- $($_.Name)"; Get-Content $_.FullName -Tail 60 }
+
+      - name: Save screenshots to a branch
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/shots && cp artifacts/screenshots/* /tmp/shots/ || true
+          cp "$LOCALAPPDATA"/WarehouseErp/Logs/*.log /tmp/shots/ 2>/dev/null || true
+          cp "$LOCALAPPDATA"/WarehouseErp/*.log /tmp/shots/ 2>/dev/null || true
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git checkout --orphan shots
+          git rm -rf --quiet . || true
+          git clean -fdxq
+          cp /tmp/shots/* . || true
+          git add -A
+          git commit -m "Снимки на екраните ($GITHUB_SHA)" || exit 0
+          git push -f origin HEAD:refs/heads/claude/project-thread-3whtae-shots

@@ -205,22 +205,44 @@ internal sealed class ProductService : IProductService
         return new BarcodeLookupDto(p.Id, p.Code, p.Name, unitId, unitCode, factor, p.TracksBatches, p.TracksSerialNumbers, p.TracksExpiry);
     }
 
+    public async Task<string> SuggestCodeAsync(CancellationToken cancellationToken = default)
+    {
+        await _permissions.EnsureAsync(Code(Resources.Products, Operations.View), cancellationToken).ConfigureAwait(false);
+        await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+        return await NextCodeAsync(context, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<long> CreateAsync(ProductEditModel model, decimal purchasePrice, decimal salePrice, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
         await _permissions.EnsureAsync(Code(Resources.Products, Operations.Edit), cancellationToken).ConfigureAwait(false);
 
         await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
-        await EnsureCodeIsFreeAsync(context, model.Code, null, cancellationToken).ConfigureAwait(false);
+
+        // Празен код = автоматичен код от поредицата (напр. ART-00001). Ръчно въведеният код трябва да е свободен.
+        bool autoCode = AutoCodes.IsAuto(model.Code);
+        string code = autoCode
+            ? await NextCodeAsync(context, cancellationToken).ConfigureAwait(false)
+            : model.Code;
+        if (!autoCode)
+        {
+            await EnsureCodeIsFreeAsync(context, code, null, cancellationToken).ConfigureAwait(false);
+        }
+
         int decimals = await GetUnitDecimalsAsync(context, model.BaseUnitId, cancellationToken).ConfigureAwait(false);
         await ValidateReferencesAsync(context, model, cancellationToken).ConfigureAwait(false);
 
-        var product = new Product(model.Code, model.Name, model.BaseUnitId, model.CategoryId);
+        var product = new Product(code, model.Name, model.BaseUnitId, model.CategoryId);
         Apply(product, model, decimals, hasMovements: false);
         DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
         IReadOnlyList<PriceHistory> history = product.ChangePrices(purchasePrice, salePrice, nowUtc, _currentUser.UserId, "Начални цени");
         context.Products.Add(product);
-        await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
+        await AutoCodes.SaveNewAsync(
+                context,
+                autoCode,
+                async () => product.ChangeCode(await NextCodeAsync(context, cancellationToken).ConfigureAwait(false)),
+                cancellationToken)
+            .ConfigureAwait(false);
 
         foreach (PriceHistory entry in history)
         {
@@ -242,6 +264,13 @@ internal sealed class ProductService : IProductService
         await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
         Product product = await LoadAsync(context, productId, expectedVersion, cancellationToken).ConfigureAwait(false);
         ProductEditModel before = ToModel(product);
+
+        // Изтрит код при редакция означава „без промяна“, а не нов автоматичен код.
+        if (AutoCodes.IsAuto(model.Code))
+        {
+            model = model with { Code = product.Code };
+        }
+
         await EnsureCodeIsFreeAsync(context, model.Code, productId, cancellationToken).ConfigureAwait(false);
         await ValidateReferencesAsync(context, model, cancellationToken).ConfigureAwait(false);
         bool hasMovements = await HasMovementsAsync(context, productId, cancellationToken).ConfigureAwait(false);
@@ -486,6 +515,9 @@ internal sealed class ProductService : IProductService
         TracksSerialNumbers = product.TracksSerialNumbers,
         TracksExpiry = product.TracksExpiry,
     };
+
+    private static Task<string> NextCodeAsync(IWarehouseDbContext context, CancellationToken cancellationToken) =>
+        AutoCodes.NextAsync(context, CodeSeries.Products, context.Products.Select(p => p.NormalizedCode), cancellationToken);
 
     private static async Task EnsureCodeIsFreeAsync(IWarehouseDbContext context, string code, long? exceptId, CancellationToken cancellationToken)
     {

@@ -212,6 +212,8 @@ public sealed class DiplomaFeaturesTests
 
         public Task<PartnerDetailsDto> GetAsync(long partnerId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
+        public Task<string> SuggestCodeAsync(CancellationToken cancellationToken = default) => Task.FromResult("K-0001");
+
         public Task<long> CreateAsync(PartnerEditModel model, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
         public Task UpdateAsync(long partnerId, long expectedVersion, PartnerEditModel model, CancellationToken cancellationToken = default) => throw new NotSupportedException();

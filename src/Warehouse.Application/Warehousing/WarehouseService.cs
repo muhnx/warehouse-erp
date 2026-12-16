@@ -47,12 +47,23 @@ internal sealed class WarehouseService : IWarehouseService
         return all.Where(w => access.CanAccessWarehouse(w.Id)).ToList();
     }
 
+    public async Task<string> SuggestWarehouseCodeAsync(CancellationToken cancellationToken = default)
+    {
+        await _permissions.EnsureAsync(Code(Resources.Warehouses, Operations.View), cancellationToken).ConfigureAwait(false);
+        await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+        return await NextWarehouseCodeAsync(context, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<long> CreateWarehouseAsync(WarehouseEditModel model, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
         await _permissions.EnsureAsync(Code(Resources.Warehouses, Operations.Edit), cancellationToken).ConfigureAwait(false);
         await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
-        var warehouse = new WarehouseEntity(model.Code, model.Name, model.Address, model.ResponsiblePerson);
+
+        // Празен код = следващият автоматичен код (напр. SKL-03).
+        bool autoCode = AutoCodes.IsAuto(model.Code);
+        string code = autoCode ? await NextWarehouseCodeAsync(context, cancellationToken).ConfigureAwait(false) : model.Code;
+        var warehouse = new WarehouseEntity(code, model.Name, model.Address, model.ResponsiblePerson);
         string normalized = warehouse.NormalizedCode;
         if (await context.Warehouses.AnyAsync(w => w.NormalizedCode == normalized, cancellationToken).ConfigureAwait(false))
         {
@@ -60,8 +71,21 @@ internal sealed class WarehouseService : IWarehouseService
         }
 
         context.Warehouses.Add(warehouse);
-        await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
-        await _audit.AddAsync(context, AuditActions.Create, WarehouseEntityType, Id(warehouse.Id), newValues: model, cancellationToken: cancellationToken)
+        await AutoCodes.SaveNewAsync(
+                context,
+                autoCode,
+                async () =>
+                {
+                    // Кодът на склада не се променя след създаване, затова при конфликт записът се създава наново.
+                    context.Warehouses.Remove(warehouse);
+                    warehouse = new WarehouseEntity(
+                        await NextWarehouseCodeAsync(context, cancellationToken).ConfigureAwait(false), model.Name, model.Address, model.ResponsiblePerson);
+                    context.Warehouses.Add(warehouse);
+                },
+                cancellationToken)
+            .ConfigureAwait(false);
+        await _audit.AddAsync(context, AuditActions.Create, WarehouseEntityType, Id(warehouse.Id), newValues: model with { Code = warehouse.Code },
+                cancellationToken: cancellationToken)
             .ConfigureAwait(false);
         await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
         return warehouse.Id;
@@ -74,6 +98,11 @@ internal sealed class WarehouseService : IWarehouseService
         await _permissions.EnsureWarehouseAsync(warehouseId, cancellationToken).ConfigureAwait(false);
         await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
         WarehouseEntity warehouse = await LoadWarehouseAsync(context, warehouseId, expectedVersion, cancellationToken).ConfigureAwait(false);
+        if (AutoCodes.IsAuto(model.Code))
+        {
+            model = model with { Code = warehouse.Code };
+        }
+
         if (!string.Equals(Codes.Normalize(model.Code), warehouse.NormalizedCode, StringComparison.Ordinal))
         {
             throw new DomainException("Кодът на склада не може да се променя.");
@@ -165,6 +194,30 @@ internal sealed class WarehouseService : IWarehouseService
             .ConfigureAwait(false);
     }
 
+    public async Task<string> SuggestLocationCodeAsync(long warehouseId, long? parentId, CancellationToken cancellationToken = default)
+    {
+        await _permissions.EnsureAsync(Code(Resources.Warehouses, Operations.View), cancellationToken).ConfigureAwait(false);
+        await _permissions.EnsureWarehouseAsync(warehouseId, cancellationToken).ConfigureAwait(false);
+        await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+        LocationLevel level = LocationLevel.Zone;
+        if (parentId is long parentKey)
+        {
+            LocationLevel parentLevel = await context.StorageLocations
+                .Where(l => l.Id == parentKey && l.WarehouseId == warehouseId)
+                .Select(l => l.Level)
+                .FirstOrDefaultAsync(cancellationToken)
+                .ConfigureAwait(false);
+            if (parentLevel == default || parentLevel == LocationLevel.Bin)
+            {
+                return string.Empty;
+            }
+
+            level = parentLevel + 1;
+        }
+
+        return await NextLocationCodeAsync(context, warehouseId, parentId, level, cancellationToken).ConfigureAwait(false);
+    }
+
     public async Task<long> CreateLocationAsync(long warehouseId, long? parentId, string code, string? name, CancellationToken cancellationToken = default)
     {
         await _permissions.EnsureAsync(Code(Resources.Warehouses, Operations.Edit), cancellationToken).ConfigureAwait(false);
@@ -185,10 +238,20 @@ internal sealed class WarehouseService : IWarehouseService
                 throw new DomainException("Родителското място е в друг склад.");
             }
 
+            if (AutoCodes.IsAuto(code))
+            {
+                code = await NextLocationCodeAsync(context, warehouseId, parent.Id, parent.Level + 1, cancellationToken).ConfigureAwait(false);
+            }
+
             location = StorageLocation.CreateChild(parent, code, name);
         }
         else
         {
+            if (AutoCodes.IsAuto(code))
+            {
+                code = await NextLocationCodeAsync(context, warehouseId, null, LocationLevel.Zone, cancellationToken).ConfigureAwait(false);
+            }
+
             location = StorageLocation.CreateZone(warehouseId, code, name);
         }
 
@@ -321,6 +384,20 @@ internal sealed class WarehouseService : IWarehouseService
             new { AllowedUsers = wanted.OrderBy(i => i).ToList() }, cancellationToken: cancellationToken).ConfigureAwait(false);
         await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
         _permissions.Invalidate();
+    }
+
+    private static Task<string> NextWarehouseCodeAsync(IWarehouseDbContext context, CancellationToken cancellationToken) =>
+        AutoCodes.NextAsync(context, CodeSeries.Warehouses, context.Warehouses.Select(w => w.NormalizedCode), cancellationToken);
+
+    private static async Task<string> NextLocationCodeAsync(
+        IWarehouseDbContext context, long warehouseId, long? parentId, LocationLevel level, CancellationToken cancellationToken)
+    {
+        List<string> siblings = await context.StorageLocations
+            .Where(l => l.WarehouseId == warehouseId && l.ParentId == parentId)
+            .Select(l => l.Code)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return AutoCodes.NextLocationCode(level, siblings);
     }
 
     private static async Task<WarehouseEntity> LoadWarehouseAsync(IWarehouseDbContext context, long warehouseId, long expectedVersion, CancellationToken cancellationToken)

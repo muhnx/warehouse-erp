@@ -22,6 +22,10 @@ public sealed partial class SettingsViewModel : WorkspaceViewModel, ILoadable
     private ThemeOption _selectedTheme;
     private string _reservationValidityDays = string.Empty;
     private string _loadedReservationValidityDays = string.Empty;
+    private string _productCodePrefix = string.Empty;
+    private string _warehouseCodePrefix = string.Empty;
+    private string _partnerCodePrefix = string.Empty;
+    private Dictionary<string, string> _loadedPrefixes = new(StringComparer.Ordinal);
 
     public SettingsViewModel(ViewModelServices services, IThemeService themeService, ISettingsService settings)
         : base(services)
@@ -56,12 +60,43 @@ public sealed partial class SettingsViewModel : WorkspaceViewModel, ILoadable
         set => SetProperty(ref _reservationValidityDays, value);
     }
 
+    /// <summary>Префикс на автоматичните кодове на артикулите (ART- → ART-00001).</summary>
+    public string ProductCodePrefix
+    {
+        get => _productCodePrefix;
+        set => SetProperty(ref _productCodePrefix, value);
+    }
+
+    /// <summary>Префикс на автоматичните кодове на складовете (SKL- → SKL-01).</summary>
+    public string WarehouseCodePrefix
+    {
+        get => _warehouseCodePrefix;
+        set => SetProperty(ref _warehouseCodePrefix, value);
+    }
+
+    /// <summary>Префикс на автоматичните кодове на контрагентите (K- → K-0001).</summary>
+    public string PartnerCodePrefix
+    {
+        get => _partnerCodePrefix;
+        set => SetProperty(ref _partnerCodePrefix, value);
+    }
+
     public async Task LoadAsync(CancellationToken cancellationToken)
     {
         await LoadAccessAsync(cancellationToken).ConfigureAwait(true);
         OnPropertyChanged(nameof(CanManageSettings));
         _loadedReservationValidityDays = await _settings.GetAsync(SettingKeys.ReservationValidityDays, cancellationToken).ConfigureAwait(true) ?? "0";
         ReservationValidityDays = _loadedReservationValidityDays;
+
+        _loadedPrefixes = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (string key in new[] { SettingKeys.ProductCodePrefix, SettingKeys.WarehouseCodePrefix, SettingKeys.PartnerCodePrefix })
+        {
+            _loadedPrefixes[key] = await _settings.GetAsync(key, cancellationToken).ConfigureAwait(true) ?? string.Empty;
+        }
+
+        ProductCodePrefix = _loadedPrefixes[SettingKeys.ProductCodePrefix];
+        WarehouseCodePrefix = _loadedPrefixes[SettingKeys.WarehouseCodePrefix];
+        PartnerCodePrefix = _loadedPrefixes[SettingKeys.PartnerCodePrefix];
     }
 
     [RelayCommand]
@@ -84,10 +119,29 @@ public sealed partial class SettingsViewModel : WorkspaceViewModel, ILoadable
                         await _settings.SetAsync(SettingKeys.ReservationValidityDays, days.ToString(CultureInfo.InvariantCulture), ct).ConfigureAwait(true);
                         _loadedReservationValidityDays = days.ToString(CultureInfo.InvariantCulture);
                     }
+
+                    if (CanManageSettings)
+                    {
+                        await SavePrefixAsync(SettingKeys.ProductCodePrefix, ProductCodePrefix, ct).ConfigureAwait(true);
+                        await SavePrefixAsync(SettingKeys.WarehouseCodePrefix, WarehouseCodePrefix, ct).ConfigureAwait(true);
+                        await SavePrefixAsync(SettingKeys.PartnerCodePrefix, PartnerCodePrefix, ct).ConfigureAwait(true);
+                    }
                 },
                 "Запис на настройките").ConfigureAwait(true))
         {
             Services.Dialogs.ShowInformation("Настройките са записани.");
         }
+    }
+
+    private async Task SavePrefixAsync(string key, string value, CancellationToken cancellationToken)
+    {
+        string trimmed = value.Trim().ToUpperInvariant();
+        if (_loadedPrefixes.TryGetValue(key, out string? loaded) && string.Equals(loaded, trimmed, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        await _settings.SetAsync(key, trimmed, cancellationToken).ConfigureAwait(true);
+        _loadedPrefixes[key] = trimmed;
     }
 }

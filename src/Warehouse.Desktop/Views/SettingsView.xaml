@@ -38,6 +38,46 @@
                 </StackPanel>
             </Border>
 
+            <Border Style="{StaticResource CardStyle}" IsEnabled="{Binding CanManageSettings}">
+                <StackPanel>
+                    <TextBlock Text="Автоматично кодиране" Style="{StaticResource SectionTitleStyle}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="120" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Label Grid.Row="0" Content="Префикс за _артикули:" Target="{Binding ElementName=ProductPrefixBox}"
+                               Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                        <TextBox x:Name="ProductPrefixBox" Grid.Row="0" Grid.Column="1" Text="{Binding ProductCodePrefix, UpdateSourceTrigger=PropertyChanged}"
+                                 MaxLength="10" CharacterCasing="Upper" Margin="0,4" />
+                        <TextBlock Grid.Row="0" Grid.Column="2" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                   Text="напр. ART- → ART-00001, ART-00002…" />
+
+                        <Label Grid.Row="1" Content="Префикс за _складове:" Target="{Binding ElementName=WarehousePrefixBox}"
+                               Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                        <TextBox x:Name="WarehousePrefixBox" Grid.Row="1" Grid.Column="1" Text="{Binding WarehouseCodePrefix, UpdateSourceTrigger=PropertyChanged}"
+                                 MaxLength="10" CharacterCasing="Upper" Margin="0,4" />
+                        <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                   Text="напр. SKL- → SKL-01, SKL-02…" />
+
+                        <Label Grid.Row="2" Content="Префикс за _контрагенти:" Target="{Binding ElementName=PartnerPrefixBox}"
+                               Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                        <TextBox x:Name="PartnerPrefixBox" Grid.Row="2" Grid.Column="1" Text="{Binding PartnerCodePrefix, UpdateSourceTrigger=PropertyChanged}"
+                                 MaxLength="10" CharacterCasing="Upper" Margin="0,4" />
+                        <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource HintTextStyle}" VerticalAlignment="Center" Margin="12,0,0,0"
+                                   Text="напр. K- → K-0001, K-0002…" />
+                    </Grid>
+                    <TextBlock Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" Margin="0,6,0,0"
+                               Text="Когато при създаване на артикул, склад или контрагент полето „Код“ остане празно, програмата дава следващия свободен код с този префикс. Ръчно въведен код винаги е позволен, стига да не се повтаря. Номерацията продължава след най-големия вече използван номер. Складовите места получават кодове A, B, C… за зоните и 01, 02… за по-долните нива." />
+                </StackPanel>
+            </Border>
+
             <Button Content="_Запис" Command="{Binding SaveCommand}" IsDefault="True"
                     Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Left" />
         </StackPanel>

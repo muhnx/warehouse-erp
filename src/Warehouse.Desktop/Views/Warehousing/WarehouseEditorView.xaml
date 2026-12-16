@@ -22,16 +22,21 @@
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Label Grid.Row="0" Content="_Код *:" Target="{Binding ElementName=CodeBox}" />
-            <TextBox x:Name="CodeBox" Grid.Row="0" Grid.Column="1" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" MaxLength="20"
+            <Label Grid.Row="0" Content="_Наименование *:" Target="{Binding ElementName=NameBox}" />
+            <TextBox x:Name="NameBox" Grid.Row="0" Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="100"
                      b:FocusOnLoad.IsEnabled="True" Margin="0,4,0,14" />
-            <Label Grid.Row="1" Content="_Наименование *:" Target="{Binding ElementName=NameBox}" />
-            <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="150" Margin="0,4,0,14" />
+            <Label Grid.Row="1" Content="_Код:" Target="{Binding ElementName=CodeBox}" />
+            <TextBox x:Name="CodeBox" Grid.Row="1" Grid.Column="1" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" MaxLength="20"
+                     IsReadOnly="{Binding IsCodeReadOnly}" b:Placeholder.Text="{Binding CodePlaceholder}" Margin="0,4,0,14"
+                     ToolTip="Оставете празно за автоматичен код. Кодът не може да се променя след създаването на склада." />
             <Label Grid.Row="2" Content="Адрес:" />
             <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Address}" MaxLength="300" Margin="0,4,0,14" />
             <Label Grid.Row="3" Content="Отговорно лице:" />
-            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ResponsiblePerson}" MaxLength="150" Margin="0,4,0,14" />
+            <TextBox Grid.Row="3" Grid.Column="1" Text="{Binding ResponsiblePerson}" MaxLength="100" Margin="0,4,0,14" />
+            <TextBlock Grid.Row="4" Grid.ColumnSpan="2" Style="{StaticResource HintTextStyle}"
+                       Text="Задължително е само наименованието. Enter – запис, Esc – отказ." />
         </Grid>
     </DockPanel>
 </UserControl>

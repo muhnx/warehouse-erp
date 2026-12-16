@@ -220,7 +220,10 @@ public sealed partial class DocumentEditorViewModel : DialogViewModelBase, ILoad
 
     public bool CanSeePrices { get; private set; }
 
-    public bool CanEdit => Can(Code(ResourceFor(_type), Operations.Edit));
+    public bool CanEdit => CanDo(Operations.Edit);
+
+    // Видът е неизвестен, докато документът не се зареди; дотогава няма разрешени действия (иначе ResourceFor хвърля грешка).
+    private bool CanDo(string operation) => _type != default && Can(Code(ResourceFor(_type), operation));
 
     public ObservableCollection<ChoiceItem<long?>> SourceWarehouses { get; } = new();
 
@@ -482,9 +485,10 @@ public sealed partial class DocumentEditorViewModel : DialogViewModelBase, ILoad
         RaiseStateChanged();
     }
 
-    public void Open(long documentId)
+    public void Open(long documentId, DocumentType type)
     {
         _documentId = documentId;
+        _type = type;
         RaiseStateChanged();
     }
 
@@ -662,7 +666,7 @@ public sealed partial class DocumentEditorViewModel : DialogViewModelBase, ILoad
     }
 
     public bool CanPostDocument => !IsNew && Status is DocumentStatus.Draft or DocumentStatus.Confirmed
-        && Can(Code(ResourceFor(_type), Operations.Post)) && _type != DocumentType.Reversal;
+        && CanDo(Operations.Post) && _type != DocumentType.Reversal;
 
     [RelayCommand]
     private async Task PostDocumentAsync()
@@ -711,7 +715,7 @@ public sealed partial class DocumentEditorViewModel : DialogViewModelBase, ILoad
     }
 
     public bool CanCancelDocument => !IsNew && Status is DocumentStatus.Draft or DocumentStatus.Confirmed && Number is not null
-        && Can(Code(ResourceFor(_type), Operations.Cancel));
+        && CanDo(Operations.Cancel);
 
     [RelayCommand]
     private async Task CancelDocumentAsync()
@@ -766,8 +770,8 @@ public sealed partial class DocumentEditorViewModel : DialogViewModelBase, ILoad
     }
 
     public bool CanDeleteDraft => !IsNew && Status == DocumentStatus.Draft && Number is null
-        && (Can(Code(ResourceFor(_type), Operations.DeleteDraft))
-            || (_authorUserId == _currentUser.UserId && Can(Code(ResourceFor(_type), Operations.DeleteOwnDraft))));
+        && (CanDo(Operations.DeleteDraft)
+            || (_authorUserId == _currentUser.UserId && CanDo(Operations.DeleteOwnDraft)));
 
     [RelayCommand]
     private async Task DeleteDraftAsync()

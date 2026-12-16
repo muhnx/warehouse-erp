@@ -37,14 +37,16 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
 
-                <Label Grid.Row="0" Grid.Column="0" Content="_Код *:" Target="{Binding ElementName=CodeBox}" />
-                <TextBox x:Name="CodeBox" Grid.Row="0" Grid.Column="1" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" MaxLength="30"
+                <Label Grid.Row="0" Grid.Column="0" Content="_Наименование *:" Target="{Binding ElementName=NameBox}" />
+                <TextBox x:Name="NameBox" Grid.Row="0" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="200"
                          b:FocusOnLoad.IsEnabled="True" Margin="0,4,0,14" />
-                <Label Grid.Row="0" Grid.Column="3" Content="_Тип:" Target="{Binding ElementName=TypeBox}" />
-                <ComboBox x:Name="TypeBox" Grid.Row="0" Grid.Column="4" ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" DisplayMemberPath="Name" Margin="0,4,0,14" />
 
-                <Label Grid.Row="1" Grid.Column="0" Content="_Наименование *:" Target="{Binding ElementName=NameBox}" />
-                <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" Margin="0,4,0,14" />
+                <Label Grid.Row="1" Grid.Column="0" Content="_Код:" Target="{Binding ElementName=CodeBox}" />
+                <TextBox x:Name="CodeBox" Grid.Row="1" Grid.Column="1" Text="{Binding Code, UpdateSourceTrigger=PropertyChanged}" MaxLength="30"
+                         b:Placeholder.Text="{Binding CodePlaceholder}" Margin="0,4,0,14"
+                         ToolTip="Оставете празно за автоматичен код. Можете да въведете и собствен код." />
+                <Label Grid.Row="1" Grid.Column="3" Content="_Тип:" Target="{Binding ElementName=TypeBox}" />
+                <ComboBox x:Name="TypeBox" Grid.Row="1" Grid.Column="4" ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" DisplayMemberPath="Name" Margin="0,4,0,14" />
 
                 <Label Grid.Row="2" Grid.Column="0" Content="{Binding EikLabel}" />
                 <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding Eik, UpdateSourceTrigger=PropertyChanged}" MaxLength="20" Margin="0,4,0,14" />

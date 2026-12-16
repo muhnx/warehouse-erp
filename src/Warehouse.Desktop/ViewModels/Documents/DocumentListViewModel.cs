@@ -237,7 +237,7 @@ public abstract partial class DocumentListViewModel : PagedListViewModel<Documen
         }
 
         DocumentEditorViewModel editor = _editorFactory();
-        editor.Open(SelectedItem.Id);
+        editor.Open(SelectedItem.Id, SelectedItem.Type);
         Services.Windows.ShowDialog(editor);
         if (editor.WasChanged)
         {
