@@ -1,0 +1,73 @@
+name: Compile
+
+# „Компилирай“: самостоятелен (self-contained) WarehouseErp.exe с възможно най-малък размер и база данни
+# в папка WarehouseErp_ГГГГММДД_ЧЧММ (българско време). Пуска се ръчно (Run workflow) или с push,
+# чието съобщение съдържа [compile].
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "claude/**" ]
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[compile]')
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Name of the output folder
+        id: name
+        shell: pwsh
+        run: |
+          $local = [TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'FLE Standard Time')
+          $name = 'WarehouseErp_' + $local.ToString('yyyyMMdd_HHmm', [Globalization.CultureInfo]::InvariantCulture)
+          "name=$name" >> $env:GITHUB_OUTPUT
+          Write-Host "Папка: $name"
+
+      - name: Publish (single file, compressed, self-contained)
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE 'artifacts/compile/${{ steps.name.outputs.name }}'
+          dotnet publish src/Warehouse.Desktop/Warehouse.Desktop.csproj -p:PublishProfile=portable-win-x64 -o $out
+          if ($LASTEXITCODE -ne 0) { throw "dotnet publish завърши с код $LASTEXITCODE" }
+
+      - name: Add database and portable settings
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE 'artifacts/compile/${{ steps.name.outputs.name }}'
+          Copy-Item build/portable/appsettings.json (Join-Path $out 'appsettings.json') -Force
+          New-Item -ItemType Directory -Path (Join-Path $out 'Data') -Force | Out-Null
+          Copy-Item data/warehouse-demo.db (Join-Path $out 'Data/warehouse.db')
+          Get-ChildItem $out -Recurse -Include *.pdb, *.xml | Remove-Item -Force
+          Get-ChildItem $out -Recurse -File | ForEach-Object { '{0,-40} {1,10:N1} MB' -f $_.FullName.Substring($out.Length + 1), ($_.Length / 1MB) }
+
+      - name: Smoke test (starts and stays open, on a copy)
+        shell: pwsh
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE 'artifacts/compile/${{ steps.name.outputs.name }}'
+          $copy = Join-Path $env:RUNNER_TEMP 'compile-smoke'
+          Copy-Item $out $copy -Recurse
+          $process = Start-Process (Join-Path $copy 'WarehouseErp.exe') -PassThru
+          Start-Sleep -Seconds 25
+          if ($process.HasExited) {
+            Get-ChildItem (Join-Path $copy 'Logs') -ErrorAction SilentlyContinue | Get-Content -ErrorAction SilentlyContinue
+            Get-Content (Join-Path $env:LOCALAPPDATA 'WarehouseErp/startup-error.log') -ErrorAction SilentlyContinue
+            throw "WarehouseErp.exe спря с код $($process.ExitCode)."
+          }
+          Stop-Process -Id $process.Id -Force
+          Write-Host 'Програмата стартира и остана отворена.'
+
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.name.outputs.name }}
+          path: artifacts/compile/
+          if-no-files-found: error
+          retention-days: 30

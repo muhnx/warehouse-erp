@@ -43,7 +43,10 @@ public sealed class AppPaths
         Directory.CreateDirectory(LogsFolder);
     }
 
-    /// <summary>Замества променливите на средата и връща абсолютен път.</summary>
+    /// <summary>
+    /// Замества променливите на средата и връща абсолютен път. Относителен път (напр. <c>Data\warehouse.db</c>)
+    /// се отнася към папката на програмата, а не към текущата папка – така преносимата версия работи и от пряк път.
+    /// </summary>
     public static string Resolve(string configuredPath, string settingName)
     {
         if (string.IsNullOrWhiteSpace(configuredPath))
@@ -57,6 +60,8 @@ public sealed class AppPaths
             throw new InvalidOperationException($"Настройката {settingName} съдържа неизвестна променлива на средата: {configuredPath}");
         }
 
-        return Path.GetFullPath(expanded);
+        return Path.IsPathRooted(expanded)
+            ? Path.GetFullPath(expanded)
+            : Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, expanded));
     }
 }
