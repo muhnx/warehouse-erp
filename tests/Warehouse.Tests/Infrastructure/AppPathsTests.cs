@@ -32,6 +32,16 @@ public sealed class AppPathsTests
     }
 
     [Fact]
+    public void Resolve_RelativePath_IsRelativeToApplicationFolder()
+    {
+        // Act
+        string resolved = AppPaths.Resolve(Path.Combine("Data", "warehouse.db"), "Database:Path");
+
+        // Assert
+        Assert.Equal(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "Data", "warehouse.db")), resolved);
+    }
+
+    [Fact]
     public void Resolve_UnknownVariable_ThrowsInvalidOperationException()
     {
         // Arrange
