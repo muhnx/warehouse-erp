@@ -431,7 +431,7 @@ public abstract partial class PagedListViewModel<TItem> : WorkspaceViewModel, IL
             {
                 foreach (ListColumn column in Columns)
                 {
-                    column.IsVisible = visible.Contains(column.Key);
+                    column.RestoreVisible(visible);
                 }
             }
         }
@@ -448,8 +448,7 @@ public abstract partial class PagedListViewModel<TItem> : WorkspaceViewModel, IL
             return;
         }
 
-        List<string> visible = Columns.Where(c => c.IsVisible).Select(c => c.Key).ToList();
-        _ = SaveColumnsAsync(visible);
+        _ = SaveColumnsAsync(ListColumn.CaptureVisible(Columns));
     }
 
     private async Task SaveColumnsAsync(IReadOnlyList<string> visible)

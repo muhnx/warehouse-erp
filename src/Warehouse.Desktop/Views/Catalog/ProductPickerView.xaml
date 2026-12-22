@@ -34,6 +34,7 @@
                 <DataGridTextColumn Header="Код" Binding="{Binding Code}" Width="110" />
                 <DataGridTextColumn Header="Наименование" Binding="{Binding Name}" Width="2*" />
                 <DataGridTextColumn Header="М.ед." Binding="{Binding BaseUnitCode}" Width="60" />
+                <DataGridTextColumn Header="Свободно (общо)" Binding="{Binding AvailableQuantity, StringFormat='#,0.####', TargetNullValue=—}" Width="120" ElementStyle="{StaticResource NumberCellStyle}" />
                 <DataGridTextColumn Header="Баркод" Binding="{Binding PrimaryBarcode}" Width="130" />
                 <DataGridTextColumn Header="Категория" Binding="{Binding CategoryName}" Width="*" />
             </DataGrid.Columns>

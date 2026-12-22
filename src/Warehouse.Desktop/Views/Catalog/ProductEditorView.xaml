@@ -51,7 +51,16 @@
                         <!-- Подсказка за бързо въвеждане: задължителни са само наименованието и мерната единица. -->
                         <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" Style="{StaticResource HintTextStyle}" Margin="0,0,0,10"
                                    Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVisibility}}"
-                                   Text="Задължителни са само полетата със *. Кодът се попълва автоматично, ако го оставите празен. Натиснете Ctrl+S за запис." />
+                                   Text="Задължителни са само полетата със *. Кодът се попълва автоматично, ако го оставите празен. Натиснете Ctrl+S за запис. Количеството се въвежда след това с документ от „Доставки“." TextWrapping="Wrap" />
+
+                        <!-- Наличността се променя само от документи, затова тук е само за четене. -->
+                        <StackPanel Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" Orientation="Horizontal" Margin="0,0,0,10"
+                                    Visibility="{Binding IsExisting, Converter={StaticResource BoolToVisibility}}"
+                                    ToolTip="Общо за разрешените складове. Променя се от доставки, изписвания, трансфери и инвентаризации.">
+                            <TextBlock Text="Наличност:" Style="{StaticResource LabelTextStyle}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock Text="{Binding StockText, TargetNullValue=—}" Style="{StaticResource ValueTextStyle}" FontWeight="SemiBold" VerticalAlignment="Center"
+                                       AutomationProperties.Name="Наличност" />
+                        </StackPanel>
 
                         <Label Grid.Row="1" Grid.Column="0" Content="_Наименование *:" Target="{Binding ElementName=NameBox}" />
                         <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="200"
