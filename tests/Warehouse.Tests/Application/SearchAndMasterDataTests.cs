@@ -2,15 +2,20 @@ using System;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using Warehouse.Application.Catalog;
 using Warehouse.Application.Common;
 using Warehouse.Application.Documents;
 using Warehouse.Application.Inventory;
 using Warehouse.Application.Partners;
+using Warehouse.Application.Security;
 using Warehouse.Application.Stock;
 using Warehouse.Application.Warehousing;
 using Warehouse.Domain.Common;
 using Warehouse.Domain.Enums;
+using Warehouse.Domain.Security;
+using Warehouse.Domain.Stock;
+using Warehouse.Infrastructure.Persistence;
 using Warehouse.Tests.TestSupport;
 using Xunit;
 
@@ -97,6 +102,85 @@ public sealed class SearchAndMasterDataTests
         Assert.Equal(3, first.Items.Count);
         Assert.Single(last.Items);
         Assert.Empty(first.Items.Select(p => p.Id).Intersect(last.Items.Select(p => p.Id)));
+    }
+
+    [Fact]
+    public async Task Products_ShowStockAndAvailableQuantity_AfterDeliveryAndIssue()
+    {
+        // Arrange: доставка 20 и изписване 7 (контролният пример от заданието), плюс 5 броя във втори склад
+        await using StockScenario scenario = await StockScenario.CreateAsync(Ct);
+        long moved = await scenario.CreateProductAsync(Ct, code: "MOVED");
+        long untouched = await scenario.CreateProductAsync(Ct, code: "NEW");
+        long second = await scenario.CreateWarehouseAsync("S2", Ct);
+        await scenario.ReceiveAsync(moved, 20m, 2m, Ct);
+        await scenario.IssueAsync(moved, 7m, Ct);
+
+        // Act
+        var afterIssue = await scenario.Products.SearchAsync(new ProductSearch(), new PageRequest(), Ct);
+        await scenario.ReceiveAsync(moved, 5m, 2m, Ct, warehouseId: second);
+        var twoWarehouses = await scenario.Products.SearchAsync(new ProductSearch(), new PageRequest(), Ct);
+        ProductDetailsDto details = await scenario.Products.GetAsync(moved, Ct);
+
+        // Assert
+        Assert.Equal(13m, afterIssue.Items.Single(p => p.Id == moved).StockQuantity);
+        Assert.Equal(13m, afterIssue.Items.Single(p => p.Id == moved).AvailableQuantity);
+        Assert.Equal(0m, afterIssue.Items.Single(p => p.Id == untouched).StockQuantity);
+        Assert.Equal(18m, twoWarehouses.Items.Single(p => p.Id == moved).StockQuantity);
+        Assert.Equal(18m, details.StockQuantity);
+        Assert.Equal(18m, details.AvailableQuantity);
+    }
+
+    [Fact]
+    public async Task ProductSearch_BlockedAndReservedStock_IsNotAvailable()
+    {
+        // Arrange
+        await using StockScenario scenario = await StockScenario.CreateAsync(Ct);
+        long product = await scenario.CreateProductAsync(Ct);
+        await scenario.ReceiveAsync(product, 10m, 1m, Ct);
+        await using (WarehouseDbContext context = await scenario.OpenContextAsync(Ct))
+        {
+            StockBalance balance = await context.StockBalances.SingleAsync(b => b.ProductId == product, Ct);
+            balance.Reserve(4m);
+            var blocked = new StockBalance(balance.Key with { Status = StockStatus.Blocked });
+            blocked.Increase(3m, 3m);
+            context.StockBalances.Add(blocked);
+            await context.SaveChangesAsync(Ct);
+        }
+
+        // Act
+        ProductListItemDto item = Assert.Single((await scenario.Products.SearchAsync(new ProductSearch(), new PageRequest(), Ct)).Items);
+
+        // Assert
+        Assert.Equal(13m, item.StockQuantity);
+        Assert.Equal(6m, item.AvailableQuantity);
+    }
+
+    [Fact]
+    public async Task ProductSearch_UserWithOneWarehouse_SeesOnlyItsStock()
+    {
+        // Arrange
+        await using StockScenario scenario = await StockScenario.CreateAsync(Ct);
+        long product = await scenario.CreateProductAsync(Ct);
+        long second = await scenario.CreateWarehouseAsync("S2", Ct);
+        await scenario.ReceiveAsync(product, 13m, 1m, Ct);
+        await scenario.ReceiveAsync(product, 5m, 1m, Ct, warehouseId: second);
+        long viewerRole;
+        await using (WarehouseDbContext context = await scenario.OpenContextAsync(Ct))
+        {
+            viewerRole = await context.Roles.Where(r => r.Name == SystemRoles.Viewer).Select(r => r.Id).SingleAsync(Ct);
+        }
+
+        long viewer = await scenario.Host.Get<IUserAdministrationService>().CreateAsync(
+            new UserEditModel { UserName = "viewer", FullName = "Наблюдател", RoleIds = new[] { viewerRole }, WarehouseIds = new[] { second } },
+            "Viewer-Pass-2026", Ct);
+        scenario.Host.SignInAs(viewer, "viewer");
+
+        // Act
+        ProductListItemDto item = Assert.Single((await scenario.Products.SearchAsync(new ProductSearch(), new PageRequest(), Ct)).Items);
+
+        // Assert
+        Assert.Equal(5m, item.StockQuantity);
+        Assert.Equal(5m, (await scenario.Products.GetAsync(product, Ct)).StockQuantity);
     }
 
     [Fact]

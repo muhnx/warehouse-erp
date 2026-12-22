@@ -55,6 +55,7 @@ public sealed partial class ProductEditorViewModel : DialogViewModelBase, ILoada
     private string? _priceChangeReason;
     private bool _isActive = true;
     private bool _hasMovements;
+    private string? _stockText;
     private DateTime? _createdAtUtc;
     private DateTime? _modifiedAtUtc;
     private UnitOfMeasureDto? _newUnit;
@@ -291,6 +292,13 @@ public sealed partial class ProductEditorViewModel : DialogViewModelBase, ILoada
                 OnPropertyChanged(nameof(CanChangeTracking));
             }
         }
+    }
+
+    /// <summary>Наличност на записания артикул, например „13 бр (свободно: 13)“; null без право да се вижда.</summary>
+    public string? StockText
+    {
+        get => _stockText;
+        private set => SetProperty(ref _stockText, value);
     }
 
     public bool CanChangeTracking => !HasMovements && CanEdit;
@@ -635,6 +643,9 @@ public sealed partial class ProductEditorViewModel : DialogViewModelBase, ILoada
         SalePrice = details.SalePrice ?? 0m;
         IsActive = details.IsActive;
         HasMovements = details.HasMovements;
+        StockText = details.StockQuantity is decimal quantity
+            ? string.Format(CultureInfo.CurrentCulture, "{0:#,0.####} {1} (свободно: {2:#,0.####})", quantity, SelectedBaseUnit?.Code, details.AvailableQuantity)
+            : null;
         CreatedAtUtc = details.CreatedAtUtc;
         ModifiedAtUtc = details.ModifiedAtUtc;
 
