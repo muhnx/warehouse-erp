@@ -55,7 +55,13 @@ public sealed record ProductSearch
     public bool IncludeInactive { get; init; }
 }
 
-/// <summary>Ред от списъка с артикули. Покупната цена е null, ако потребителят няма право да я вижда.</summary>
+/// <summary>
+/// Ред от списъка с артикули. Покупната цена е null, ако потребителят няма право да я вижда.
+/// Количествата са в основната мерна единица, общо за складовете, до които потребителят има достъп;
+/// null без право за преглед на справки.
+/// </summary>
+/// <param name="StockQuantity">Цялата наличност, включително резервираната и блокираната стока.</param>
+/// <param name="AvailableQuantity">Свободно количество: наличната стока без резервираната.</param>
 public sealed record ProductListItemDto(
     long Id,
     string Code,
@@ -66,8 +72,15 @@ public sealed record ProductListItemDto(
     string? Manufacturer,
     decimal? PurchasePrice,
     decimal? SalePrice,
+    decimal? StockQuantity,
+    decimal? AvailableQuantity,
+    decimal MinQuantity,
     bool IsActive,
-    long Version);
+    long Version)
+{
+    /// <summary>Свободното количество е под минималното (същото правило като в справката „Артикули под минималното количество“).</summary>
+    public bool IsBelowMinimum => IsActive && MinQuantity > 0 && AvailableQuantity < MinQuantity;
+}
 
 public sealed record ProductUnitDto(long UnitId, string UnitCode, decimal Factor, bool IsDefaultForPurchase, bool IsDefaultForSale, long ProductUnitId);
 
@@ -85,6 +98,12 @@ public sealed record ProductDetailsDto
     public decimal? PurchasePrice { get; init; }
 
     public decimal? SalePrice { get; init; }
+
+    /// <summary>Наличност общо за разрешените складове; null без право за преглед на справки.</summary>
+    public decimal? StockQuantity { get; init; }
+
+    /// <summary>Свободно за изписване количество; null без право за преглед на справки.</summary>
+    public decimal? AvailableQuantity { get; init; }
 
     public required bool IsActive { get; init; }
 

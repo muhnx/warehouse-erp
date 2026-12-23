@@ -8,6 +8,18 @@
              xmlns:controls="clr-namespace:Warehouse.Desktop.Views.Controls"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:ProductListViewModel}">
+    <UserControl.Resources>
+        <!-- Количество под минималното се откроява. -->
+        <Style x:Key="StockCellStyle" TargetType="TextBlock" BasedOn="{StaticResource NumberCellStyle}">
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsBelowMinimum}" Value="True">
+                    <Setter Property="Foreground" Value="{DynamicResource WarningBrush}" />
+                    <Setter Property="FontWeight" Value="SemiBold" />
+                    <Setter Property="ToolTip" Value="Свободното количество е под минималното" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
     <UserControl.InputBindings>
         <KeyBinding Key="F5" Command="{Binding RefreshCommand}" />
         <KeyBinding Key="P" Modifiers="Control" Command="{Binding PrintCommand}" />
@@ -69,6 +81,9 @@
                 <DataGridTextColumn b:GridColumn.Key="name" Header="Наименование" Binding="{Binding Name}" Width="2*" />
                 <DataGridTextColumn b:GridColumn.Key="category" Header="Категория" Binding="{Binding CategoryName}" Width="*" />
                 <DataGridTextColumn b:GridColumn.Key="unit" Header="М.ед." Binding="{Binding BaseUnitCode}" Width="60" />
+                <DataGridTextColumn b:GridColumn.Key="stock" Header="Наличност" Binding="{Binding StockQuantity, StringFormat='#,0.####', TargetNullValue=—}" Width="90" ElementStyle="{StaticResource StockCellStyle}" />
+                <DataGridTextColumn b:GridColumn.Key="available" Header="Свободно" Binding="{Binding AvailableQuantity, StringFormat='#,0.####', TargetNullValue=—}" Width="90" ElementStyle="{StaticResource StockCellStyle}" />
+                <DataGridTextColumn b:GridColumn.Key="minimum" Header="Минимум" Binding="{Binding MinQuantity, StringFormat='#,0.####'}" Width="80" ElementStyle="{StaticResource NumberCellStyle}" />
                 <DataGridTextColumn b:GridColumn.Key="barcode" Header="Баркод" Binding="{Binding PrimaryBarcode}" Width="130" />
                 <DataGridTextColumn b:GridColumn.Key="manufacturer" Header="Производител" Binding="{Binding Manufacturer}" Width="*" />
                 <DataGridTextColumn b:GridColumn.Key="purchasePrice" Header="Покупна цена" Binding="{Binding PurchasePrice, StringFormat=N2, TargetNullValue=—}" Width="100" ElementStyle="{StaticResource NumberCellStyle}" />

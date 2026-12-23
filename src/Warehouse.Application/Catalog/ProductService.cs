@@ -12,6 +12,7 @@ using Warehouse.Domain.Catalog;
 using Warehouse.Domain.Common;
 using Warehouse.Domain.Enums;
 using Warehouse.Domain.Security;
+using Warehouse.Domain.Stock;
 using static Warehouse.Domain.Security.PermissionCatalog;
 
 // Изразите с ToLower() в LINQ заявките не се изпълняват в .NET, а се превеждат до SQL функцията lower(),
@@ -24,6 +25,8 @@ namespace Warehouse.Application.Catalog;
 internal sealed class ProductService : IProductService
 {
     private const string EntityType = "Артикул";
+
+    private readonly record struct ProductStock(decimal Quantity, decimal Available);
 
     private readonly IWarehouseDbContextFactory _contextFactory;
     private readonly IPermissionService _permissions;
@@ -108,12 +111,14 @@ internal sealed class ProductService : IProductService
                 p.Manufacturer,
                 p.PurchasePrice,
                 p.SalePrice,
+                p.MinQuantity,
                 p.IsActive,
                 p.Version,
             })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
+        Dictionary<long, ProductStock>? stock = await LoadStockAsync(context, access, rows.Select(r => r.Id).ToList(), cancellationToken).ConfigureAwait(false);
         List<ProductListItemDto> items = rows
             .Select(r => new ProductListItemDto(
                 r.Id,
@@ -125,6 +130,9 @@ internal sealed class ProductService : IProductService
                 r.Manufacturer,
                 showCost ? r.PurchasePrice : null,
                 showSale ? r.SalePrice : null,
+                stock?.GetValueOrDefault(r.Id).Quantity,
+                stock?.GetValueOrDefault(r.Id).Available,
+                r.MinQuantity,
                 r.IsActive,
                 r.Version))
             .ToList();
@@ -148,6 +156,8 @@ internal sealed class ProductService : IProductService
             .ConfigureAwait(false);
         bool hasMovements = await HasMovementsAsync(context, productId, cancellationToken).ConfigureAwait(false);
 
+        Dictionary<long, ProductStock>? stock = await LoadStockAsync(context, access, new[] { productId }, cancellationToken).ConfigureAwait(false);
+
         return new ProductDetailsDto
         {
             Id = product.Id,
@@ -155,6 +165,8 @@ internal sealed class ProductService : IProductService
             Data = ToModel(product),
             PurchasePrice = access.Has(Code(Resources.Reports, Operations.ViewCost)) ? product.PurchasePrice : null,
             SalePrice = access.Has(Code(Resources.Reports, Operations.ViewSalePrice)) ? product.SalePrice : null,
+            StockQuantity = stock?.GetValueOrDefault(productId).Quantity,
+            AvailableQuantity = stock?.GetValueOrDefault(productId).Available,
             IsActive = product.IsActive,
             HasMovements = hasMovements,
             BaseUnitDecimalPlaces = units[product.BaseUnitId].DecimalPlaces,
@@ -165,6 +177,29 @@ internal sealed class ProductService : IProductService
             CreatedAtUtc = product.CreatedAtUtc,
             ModifiedAtUtc = product.ModifiedAtUtc,
         };
+    }
+
+    /// <summary>
+    /// Наличност по артикул, сумирана за разрешените складове. Артикул без движения липсва в резултата (количество 0).
+    /// Връща null, ако потребителят няма право да вижда наличностите.
+    /// </summary>
+    private static async Task<Dictionary<long, ProductStock>?> LoadStockAsync(
+        IWarehouseDbContext context, UserAccess access, IReadOnlyCollection<long> productIds, CancellationToken cancellationToken)
+    {
+        if (!access.Has(Code(Resources.Reports, Operations.View)))
+        {
+            return null;
+        }
+
+        // SQLite пази decimal като текст, затова сумите се смятат в паметта, само за артикулите от текущата страница.
+        List<StockBalance> balances = await context.StockBalances.AsNoTracking()
+            .Where(b => productIds.Contains(b.ProductId))
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return balances
+            .Where(b => access.CanAccessWarehouse(b.WarehouseId))
+            .GroupBy(b => b.ProductId)
+            .ToDictionary(g => g.Key, g => new ProductStock(g.Sum(b => b.Quantity), g.Sum(b => b.AvailableQuantity)));
     }
 
     public async Task<BarcodeLookupDto?> FindByBarcodeAsync(string barcode, CancellationToken cancellationToken = default)
