@@ -51,7 +51,7 @@
                         <!-- Подсказка за бързо въвеждане: задължителни са само наименованието и мерната единица. -->
                         <TextBlock Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" Style="{StaticResource HintTextStyle}" Margin="0,0,0,10"
                                    Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVisibility}}"
-                                   Text="Задължителни са само полетата със *. Кодът се попълва автоматично, ако го оставите празен. Натиснете Ctrl+S за запис." />
+                                   Text="Задължителни са само полетата със *. Кодът и баркодът се попълват автоматично, ако ги оставите празни. Натиснете Ctrl+S за запис." />
 
                         <Label Grid.Row="1" Grid.Column="0" Content="_Наименование *:" Target="{Binding ElementName=NameBox}" />
                         <TextBox x:Name="NameBox" Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" MaxLength="200"
@@ -90,7 +90,7 @@
                         <Label Grid.Row="5" Grid.Column="0" Content="_Баркод:" Target="{Binding ElementName=InitialBarcodeBox}"
                                Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVisibility}}" />
                         <TextBox x:Name="InitialBarcodeBox" Grid.Row="5" Grid.Column="1" Text="{Binding InitialBarcode, UpdateSourceTrigger=PropertyChanged}" MaxLength="50"
-                                 b:Placeholder.Text="по желание – сканирайте или въведете" Margin="0,4,0,14"
+                                 b:Placeholder.Text="{Binding BarcodePlaceholder}" Margin="0,4,0,14"
                                  Visibility="{Binding IsExisting, Converter={StaticResource InverseBoolToVisibility}}" />
 
                         <Label Grid.Row="6" Grid.Column="0" Content="Каталожен номер:" />
@@ -210,7 +210,9 @@
                         </TextBox>
                         <ComboBox Width="170" ItemsSource="{Binding BarcodeUnits}" SelectedItem="{Binding NewBarcodeUnit}" DisplayMemberPath="Name" Margin="0,0,8,0" />
                         <CheckBox Content="Основен" IsChecked="{Binding NewBarcodeIsPrimary}" />
-                        <Button Content="_Добави" Command="{Binding AddBarcodeCommand}" />
+                        <Button Content="_Добави" Command="{Binding AddBarcodeCommand}" Margin="0,0,8,0" />
+                        <Button Content="_Генерирай баркод" Command="{Binding GenerateBarcodeCommand}"
+                                ToolTip="Добавя автоматичен вътрешен баркод EAN-13 (200…), ако артикулът няма собствен" />
                     </WrapPanel>
                     <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource HintTextStyle}"
                                Text="Баркодът е уникален за цялата система. Баркод на допълнителна мерна единица (например кашон) при сканиране добавя съответния брой основни единици." />

@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Warehouse.Application.Abstractions;
+using Warehouse.Application.Labels;
 using Warehouse.Domain.Catalog;
 using Warehouse.Domain.Common;
 using Warehouse.Domain.Enums;
@@ -105,6 +106,66 @@ internal sealed class CodeAllocator
     }
 }
 
+/// <summary>
+/// Раздава вътрешни баркодове EAN-13 от обхвата 200–299, запазен от GS1 за вътрешна употреба в магазина/склада:
+/// „200“ + 9-цифрен пореден номер + контролна цифра (напр. 2000000000015). Номерът продължава след най-големия използван.
+/// </summary>
+internal sealed class BarcodeAllocator
+{
+    public const string Prefix = "200";
+    private const long MaxNumber = 999_999_999;
+
+    private readonly HashSet<string> _taken;
+    private long _last;
+
+    public BarcodeAllocator(IEnumerable<string> takenBarcodes)
+    {
+        ArgumentNullException.ThrowIfNull(takenBarcodes);
+        _taken = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string barcode in takenBarcodes)
+        {
+            Reserve(barcode);
+        }
+    }
+
+    public void Reserve(string barcode)
+    {
+        ArgumentNullException.ThrowIfNull(barcode);
+        if (!_taken.Add(barcode))
+        {
+            return;
+        }
+
+        if (barcode.Length == 13
+            && barcode.StartsWith(Prefix, StringComparison.Ordinal)
+            && barcode.All(char.IsAsciiDigit)
+            && long.TryParse(barcode.AsSpan(Prefix.Length, 9), NumberStyles.None, CultureInfo.InvariantCulture, out long number)
+            && number > _last)
+        {
+            _last = number;
+        }
+    }
+
+    public string Next()
+    {
+        while (true)
+        {
+            if (_last >= MaxNumber)
+            {
+                throw new DomainException("Свободните автоматични баркодове са изчерпани. Въведете баркода ръчно.");
+            }
+
+            _last++;
+            string twelve = Prefix + _last.ToString("D9", CultureInfo.InvariantCulture);
+            string barcode = twelve + BarcodeEncoder.Ean13CheckDigit(twelve).ToString(CultureInfo.InvariantCulture);
+            if (_taken.Add(barcode))
+            {
+                return barcode;
+            }
+        }
+    }
+}
+
 /// <summary>Общи помощни методи за автоматичното кодиране на артикули, складове, контрагенти и складови места.</summary>
 internal static class AutoCodes
 {
@@ -140,6 +201,31 @@ internal static class AutoCodes
         CancellationToken cancellationToken)
     {
         CodeAllocator allocator = await CreateAllocatorAsync(context, series, normalizedCodes, cancellationToken).ConfigureAwait(false);
+        return allocator.Next();
+    }
+
+    /// <summary>Дали е включено автоматичното генериране на баркод (настройка <see cref="SettingKeys.AutoBarcode"/>).</summary>
+    public static async Task<bool> IsAutoBarcodeEnabledAsync(IWarehouseDbContext context, CancellationToken cancellationToken)
+    {
+        string value = await GetPrefixAsync(context, SettingKeys.AutoBarcode, cancellationToken).ConfigureAwait(false);
+        return !bool.TryParse(value, out bool enabled) || enabled;
+    }
+
+    /// <summary>Разпределител на автоматични баркодове с вече заетите баркодове от обхвата 200….</summary>
+    public static async Task<BarcodeAllocator> CreateBarcodeAllocatorAsync(IWarehouseDbContext context, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(context);
+        List<string> taken = await context.ProductBarcodes
+            .Where(b => b.Code.StartsWith(BarcodeAllocator.Prefix) && b.Code.Length == 13)
+            .Select(b => b.Code)
+            .ToListAsync(cancellationToken)
+            .ConfigureAwait(false);
+        return new BarcodeAllocator(taken);
+    }
+
+    public static async Task<string> NextBarcodeAsync(IWarehouseDbContext context, CancellationToken cancellationToken)
+    {
+        BarcodeAllocator allocator = await CreateBarcodeAllocatorAsync(context, cancellationToken).ConfigureAwait(false);
         return allocator.Next();
     }
 

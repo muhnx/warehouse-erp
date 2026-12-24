@@ -39,6 +39,12 @@ public sealed record ProductEditModel
     public bool TracksSerialNumbers { get; init; }
 
     public bool TracksExpiry { get; init; }
+
+    /// <summary>
+    /// Само при създаване: основен баркод на новия артикул. Празно – автоматичен вътрешен EAN-13 баркод,
+    /// ако настройката „Автоматичен баркод“ е включена. При редакция не се използва.
+    /// </summary>
+    public string? Barcode { get; init; }
 }
 
 /// <summary>Филтър за списъка с артикули. Текстът се търси като част от код, наименование, баркод, каталожен номер и производител.</summary>

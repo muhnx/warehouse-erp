@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Warehouse.Application.Catalog;
 using Warehouse.Application.Import;
+using Warehouse.Application.Labels;
 using Warehouse.Application.Partners;
 using Warehouse.Application.Warehousing;
 using Warehouse.Domain.Common;
@@ -201,6 +202,82 @@ public sealed class AutoCodeTests
         Assert.Equal("ART-00008", await context.Products.Where(p => p.Name == "Вода").Select(p => p.Code).SingleAsync(Ct));
         Assert.Equal("ART-00007", await context.Products.Where(p => p.Name == "Сок").Select(p => p.Code).SingleAsync(Ct));
         Assert.Equal("ART-00009", await context.Products.Where(p => p.Name == "Чай").Select(p => p.Code).SingleAsync(Ct));
+    }
+
+    [Fact]
+    public async Task Product_WithoutBarcode_GetsSequentialInternalEan13()
+    {
+        // Arrange
+        await using StockScenario scenario = await StockScenario.CreateAsync(Ct);
+
+        // Act
+        string? suggested = await scenario.Products.SuggestBarcodeAsync(Ct);
+        long first = await scenario.Products.CreateAsync(NewProduct(scenario, string.Empty, "Вода"), 0m, 0m, Ct);
+        long second = await scenario.Products.CreateAsync(NewProduct(scenario, string.Empty, "Сок"), 0m, 0m, Ct);
+
+        // Assert
+        Assert.Equal("2000000000015", suggested);
+        ProductBarcodeDto firstBarcode = Assert.Single((await scenario.Products.GetAsync(first, Ct)).Barcodes);
+        ProductBarcodeDto secondBarcode = Assert.Single((await scenario.Products.GetAsync(second, Ct)).Barcodes);
+        Assert.Equal("2000000000015", firstBarcode.Code);
+        Assert.True(firstBarcode.IsPrimary);
+        Assert.Equal("2000000000022", secondBarcode.Code);
+        Assert.True(BarcodeEncoder.IsEan13Candidate(secondBarcode.Code));
+        Assert.Equal(first, (await scenario.Products.FindByBarcodeAsync("2000000000015", Ct))?.ProductId);
+    }
+
+    [Fact]
+    public async Task Product_WithTypedBarcode_KeepsItAndRejectsDuplicate()
+    {
+        // Arrange
+        await using StockScenario scenario = await StockScenario.CreateAsync(Ct);
+
+        // Act
+        long id = await scenario.Products.CreateAsync(NewProduct(scenario, string.Empty, "Мляко") with { Barcode = "3800123456789" }, 0m, 0m, Ct);
+        DomainException error = await Assert.ThrowsAsync<DomainException>(
+            () => scenario.Products.CreateAsync(NewProduct(scenario, string.Empty, "Друго") with { Barcode = "3800123456789" }, 0m, 0m, Ct));
+
+        // Assert
+        Assert.Equal("3800123456789", Assert.Single((await scenario.Products.GetAsync(id, Ct)).Barcodes).Code);
+        Assert.Contains("3800123456789", error.Message, System.StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Product_AutoBarcodeDisabled_CreatesWithoutBarcode_AndGenerateAddsOne()
+    {
+        // Arrange
+        await using StockScenario scenario = await StockScenario.CreateAsync(Ct);
+        await scenario.SetSettingAsync(SettingKeys.AutoBarcode, "false", Ct);
+        long id = await scenario.Products.CreateAsync(NewProduct(scenario, string.Empty, "Без баркод"), 0m, 0m, Ct);
+        bool emptyAfterCreate = (await scenario.Products.GetAsync(id, Ct)).Barcodes.Count == 0;
+
+        // Act
+        string generated = await scenario.Products.GenerateBarcodeAsync(id, Ct);
+
+        // Assert
+        Assert.True(emptyAfterCreate);
+        Assert.Null(await scenario.Products.SuggestBarcodeAsync(Ct));
+        Assert.Equal("2000000000015", generated);
+        Assert.True(Assert.Single((await scenario.Products.GetAsync(id, Ct)).Barcodes).IsPrimary);
+    }
+
+    [Fact]
+    public async Task ImportProducts_RowsWithoutBarcode_GetAutoBarcodesDifferentFromFile()
+    {
+        // Arrange
+        await using StockScenario scenario = await StockScenario.CreateAsync(Ct);
+        const string csv = "Код;Наименование;Мерна единица;Баркод\nI1;Вода;бр;\nI2;Сок;бр;2000000000015\n";
+        TabularData data = scenario.Host.Get<ITabularFileReader>().Read(new MemoryStream(Encoding.UTF8.GetBytes(csv)), "import.csv");
+        var request = new ImportRequest(ImportKind.Products, data, ImportKinds.SuggestMapping(ImportKind.Products, data.Headers), new ImportOptions());
+
+        // Act
+        ImportResult result = await scenario.Host.Get<IImportService>().ImportAsync(request, Ct);
+
+        // Assert
+        Assert.True(result.Imported, result.Summary);
+        await using WarehouseDbContext context = await scenario.OpenContextAsync(Ct);
+        long water = await context.Products.Where(p => p.Code == "I1").Select(p => p.Id).SingleAsync(Ct);
+        Assert.Equal("2000000000022", await context.ProductBarcodes.Where(b => b.ProductId == water).Select(b => b.Code).SingleAsync(Ct));
     }
 
     private static ProductEditModel NewProduct(StockScenario scenario, string code, string name) => new()

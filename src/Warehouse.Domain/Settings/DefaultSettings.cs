@@ -23,5 +23,6 @@ public static class DefaultSettings
         [SettingKeys.ProductCodePrefix] = "ART-",
         [SettingKeys.WarehouseCodePrefix] = "SKL-",
         [SettingKeys.PartnerCodePrefix] = "K-",
+        [SettingKeys.AutoBarcode] = "true",
     };
 }

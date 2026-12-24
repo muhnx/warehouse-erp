@@ -25,6 +25,8 @@ public sealed partial class SettingsViewModel : WorkspaceViewModel, ILoadable
     private string _productCodePrefix = string.Empty;
     private string _warehouseCodePrefix = string.Empty;
     private string _partnerCodePrefix = string.Empty;
+    private bool _autoBarcode = true;
+    private bool _loadedAutoBarcode = true;
     private Dictionary<string, string> _loadedPrefixes = new(StringComparer.Ordinal);
 
     public SettingsViewModel(ViewModelServices services, IThemeService themeService, ISettingsService settings)
@@ -81,6 +83,13 @@ public sealed partial class SettingsViewModel : WorkspaceViewModel, ILoadable
         set => SetProperty(ref _partnerCodePrefix, value);
     }
 
+    /// <summary>Нов артикул без баркод получава автоматичен вътрешен EAN-13 баркод (200…).</summary>
+    public bool AutoBarcode
+    {
+        get => _autoBarcode;
+        set => SetProperty(ref _autoBarcode, value);
+    }
+
     public async Task LoadAsync(CancellationToken cancellationToken)
     {
         await LoadAccessAsync(cancellationToken).ConfigureAwait(true);
@@ -97,6 +106,8 @@ public sealed partial class SettingsViewModel : WorkspaceViewModel, ILoadable
         ProductCodePrefix = _loadedPrefixes[SettingKeys.ProductCodePrefix];
         WarehouseCodePrefix = _loadedPrefixes[SettingKeys.WarehouseCodePrefix];
         PartnerCodePrefix = _loadedPrefixes[SettingKeys.PartnerCodePrefix];
+        _loadedAutoBarcode = !bool.TryParse(await _settings.GetAsync(SettingKeys.AutoBarcode, cancellationToken).ConfigureAwait(true), out bool auto) || auto;
+        AutoBarcode = _loadedAutoBarcode;
     }
 
     [RelayCommand]
@@ -125,6 +136,11 @@ public sealed partial class SettingsViewModel : WorkspaceViewModel, ILoadable
                         await SavePrefixAsync(SettingKeys.ProductCodePrefix, ProductCodePrefix, ct).ConfigureAwait(true);
                         await SavePrefixAsync(SettingKeys.WarehouseCodePrefix, WarehouseCodePrefix, ct).ConfigureAwait(true);
                         await SavePrefixAsync(SettingKeys.PartnerCodePrefix, PartnerCodePrefix, ct).ConfigureAwait(true);
+                        if (AutoBarcode != _loadedAutoBarcode)
+                        {
+                            await _settings.SetAsync(SettingKeys.AutoBarcode, AutoBarcode ? "true" : "false", ct).ConfigureAwait(true);
+                            _loadedAutoBarcode = AutoBarcode;
+                        }
                     }
                 },
                 "Запис на настройките").ConfigureAwait(true))

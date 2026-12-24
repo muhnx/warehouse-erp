@@ -31,4 +31,7 @@ public static class SettingKeys
 
     /// <summary>Префикс на автоматичните кодове на контрагентите (напр. K- → K-0001).</summary>
     public const string PartnerCodePrefix = "Codes.PartnerPrefix";
+
+    /// <summary>Дали нов артикул без баркод получава автоматичен вътрешен EAN-13 баркод (200…) (true/false).</summary>
+    public const string AutoBarcode = "Codes.AutoBarcode";
 }
