@@ -6,7 +6,9 @@
 #>
 param(
     [Parameter(Mandatory)] [string] $Exe,
-    [Parameter(Mandatory)] [string] $Out
+    [Parameter(Mandatory)] [string] $Out,
+    # Само стъпките с такова име (напр. 'Бърза продажба*'); по подразбиране – всички.
+    [string] $Only = '*'
 )
 
 $ErrorActionPreference = 'Stop'
@@ -200,6 +202,7 @@ function Close-Dialogs {
 }
 
 function Step([string] $Name, [scriptblock] $Body) {
+    if ($Name -notlike $script:Only) { return }
     Write-Host "== $Name"; Add-Content -Path $script:logFile -Value "== $Name" -Encoding utf8
     try { & $Body } catch { Log "ГРЕШКА в '$Name': $($_.Exception.Message)" }
     if ($script:main) { Close-Dialogs }
@@ -316,6 +319,25 @@ Step 'Доставка' {
 Step 'Сторнирана доставка' {
     Select-Row $main 'Документи' "DOS-$year-000006" | Out-Null
     if (Click $main 'Отвори (Enter)' -Wait 4) { Shot (Get-Dialogs | Select-Object -First 1) '17-storno' }
+}
+
+Step 'Бърза продажба' {
+    # Всичко е с клавиатурата, без щракване в полето: проверява и че курсорът е там, където скенерът пише.
+    Go 'Продажба'
+    Shot $main '17a-prodajba-prazna' -NoFocus
+    [System.Windows.Forms.SendKeys]::SendWait('3800002000025{ENTER}')
+    [System.Windows.Forms.SendKeys]::SendWait('3800002000025{ENTER}')
+    [System.Windows.Forms.SendKeys]::SendWait('3800001000019{ENTER}')
+    Start-Sleep -Seconds 2
+    [System.Windows.Forms.SendKeys]::SendWait('мляко')
+    Start-Sleep -Seconds 2
+    Shot $main '17b-prodajba-tarsene' -NoFocus
+    [System.Windows.Forms.SendKeys]::SendWait('{DOWN}{ENTER}')
+    Start-Sleep -Seconds 1
+    Shot $main '17c-prodajba-artikuli' -NoFocus
+    [System.Windows.Forms.SendKeys]::SendWait('{F9}')
+    Start-Sleep -Seconds 3
+    Shot $main '17d-prodajba-zapisana' -NoFocus
 }
 
 Step 'Изписвания' { Go 'Изписвания'; Shot $main '18-izpisvania' }

@@ -11,6 +11,7 @@ using Warehouse.Application.Partners;
 using Warehouse.Application.Posting;
 using Warehouse.Application.Reports;
 using Warehouse.Application.Reports.Definitions;
+using Warehouse.Application.Sales;
 using Warehouse.Application.Security;
 using Warehouse.Application.Settings;
 using Warehouse.Application.Stock;
@@ -38,6 +39,7 @@ public static class DependencyInjection
         services.AddSingleton<IDocumentService>(sp => sp.GetRequiredService<DocumentService>());
         services.AddSingleton<StockPostingService>();
         services.AddSingleton<IStockPostingService>(sp => sp.GetRequiredService<StockPostingService>());
+        services.AddSingleton<ISaleService, SaleService>();
         services.AddSingleton<IStockQueryService, StockQueryService>();
         services.AddSingleton<IInventoryService, InventoryService>();
         services.AddSingleton<IAuthenticationService, AuthenticationService>();

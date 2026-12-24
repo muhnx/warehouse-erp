@@ -257,7 +257,18 @@ internal sealed class DocumentService : IDocumentService
         await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
         (StockDocument document, _) = await LoadForEditAsync(context, documentId, expectedVersion, includeLines: true, cancellationToken)
             .ConfigureAwait(false);
+        StockDocumentLine added = await AddLineToAsync(context, document, line, cancellationToken).ConfigureAwait(false);
 
+        // Промяна на редовете увеличава версията на документа, за да се хванат паралелни редакции.
+        context.MarkChanged(document, _timeProvider.GetUtcNow().UtcDateTime, _currentUser.UserId);
+        await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
+        return added.LineNo;
+    }
+
+    /// <summary>Добавя ред към зареден документ с подразбиращи се единица, цена и ДДС. Не записва. Използва се и от бързата продажба.</summary>
+    internal static async Task<StockDocumentLine> AddLineToAsync(
+        IWarehouseDbContext context, StockDocument document, DocumentLineModel line, CancellationToken cancellationToken)
+    {
         Product product = (await context.Products.Include(p => p.Units).FirstOrDefaultAsync(p => p.Id == line.ProductId, cancellationToken).ConfigureAwait(false))
             .OrNotFound("Артикулът не е намерен.");
         int baseDecimals = await context.UnitsOfMeasure.Where(u => u.Id == product.BaseUnitId).Select(u => u.DecimalPlaces)
@@ -312,7 +323,7 @@ internal sealed class DocumentService : IDocumentService
         long? targetWarehouse = document.Type == DocumentType.LocationMove ? document.SourceWarehouseId : document.TargetWarehouseId ?? document.SourceWarehouseId;
         await ValidateLocationAsync(context, line.TargetLocationId, targetWarehouse, "мястото получател", cancellationToken).ConfigureAwait(false);
 
-        StockDocumentLine added = document.AddLine(product, baseDecimals, new StockDocumentLineData
+        return document.AddLine(product, baseDecimals, new StockDocumentLineData
         {
             ProductId = product.Id,
             Quantity = line.Quantity,
@@ -334,11 +345,6 @@ internal sealed class DocumentService : IDocumentService
             Direction = line.Direction,
             Note = line.Note,
         });
-
-        // Промяна на редовете увеличава версията на документа, за да се хванат паралелни редакции.
-        context.MarkChanged(document, _timeProvider.GetUtcNow().UtcDateTime, _currentUser.UserId);
-        await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
-        return added.LineNo;
     }
 
     public async Task ChangeLineQuantityAsync(long documentId, long expectedVersion, int lineNo, decimal quantity, CancellationToken cancellationToken = default)
@@ -486,7 +492,7 @@ internal sealed class DocumentService : IDocumentService
         return document;
     }
 
-    private static async Task ValidateHeaderAsync(IWarehouseDbContext context, UserAccess access, StockDocument document, CancellationToken cancellationToken)
+    internal static async Task ValidateHeaderAsync(IWarehouseDbContext context, UserAccess access, StockDocument document, CancellationToken cancellationToken)
     {
         foreach (long warehouseId in new[] { document.SourceWarehouseId, document.TargetWarehouseId }.Where(id => id is not null).Select(id => id!.Value))
         {

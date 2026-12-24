@@ -17,6 +17,7 @@ using Warehouse.Desktop.ViewModels.Documents;
 using Warehouse.Desktop.ViewModels.Inventory;
 using Warehouse.Desktop.ViewModels.Reports;
 using Warehouse.Desktop.ViewModels.Partners;
+using Warehouse.Desktop.ViewModels.Sales;
 using Warehouse.Desktop.ViewModels.Security;
 using Warehouse.Desktop.ViewModels.Warehousing;
 using static Warehouse.Domain.Security.PermissionCatalog;
@@ -65,6 +66,7 @@ public sealed partial class MainViewModel : ObservableObject
         MenuItems = new ObservableCollection<MenuItemViewModel>
         {
             new(1, "Начало", typeof(HomeViewModel)),
+            new(0, "Продажба", typeof(SaleViewModel), null, Code(Resources.Issues, Operations.Edit)),
             new(2, "Артикули", typeof(ProductListViewModel), null, Code(Resources.Products, Operations.View)),
             new(3, "Контрагенти", typeof(PartnerListViewModel), null, Code(Resources.Partners, Operations.View)),
             new(4, "Складове", typeof(WarehouseListViewModel), null, Code(Resources.Warehouses, Operations.View)),
@@ -136,7 +138,7 @@ public sealed partial class MainViewModel : ObservableObject
     private Task NavigateAsync(MenuItemViewModel? item) =>
         item is { IsAvailable: true, ViewModelType: { } type } ? _navigation.NavigateToAsync(type) : Task.CompletedTask;
 
-    /// <summary>Избор на меню по пореден номер (Ctrl+1 … Ctrl+9).</summary>
+    /// <summary>Избор на меню по пореден номер (Ctrl+1 … Ctrl+9; Ctrl+0 е „Продажба“).</summary>
     [RelayCommand]
     private void SelectMenuByNumber(string? number)
     {
