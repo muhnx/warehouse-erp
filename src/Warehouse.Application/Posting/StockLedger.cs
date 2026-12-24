@@ -105,7 +105,8 @@ internal sealed class StockLedger
             .ConfigureAwait(false);
         if (number is not null)
         {
-            throw new DomainException($"Артикулът е в незавършена инвентаризация {number}. Движенията са блокирани до одобряването ѝ.");
+            string? name = await _context.Products.Where(p => p.Id == productId).Select(p => p.Name).FirstOrDefaultAsync(cancellationToken).ConfigureAwait(false);
+            throw new DomainException($"Артикулът „{name}“ е в незавършена инвентаризация {number}. Движенията са блокирани до одобряването ѝ.");
         }
     }
 

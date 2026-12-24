@@ -84,7 +84,7 @@
                                        Text="{Binding GrossUnitPrice, StringFormat=N2, TargetNullValue=—}" ToolTip="Единична цена с ДДС" />
                             <TextBlock DockPanel.Dock="Right" Width="150" TextAlignment="Right" Foreground="{DynamicResource SecondaryTextBrush}">
                                 <Run Text="свободни" />
-                                <Run Text="{Binding Available, StringFormat=0.####, Mode=OneWay}" />
+                                <Run Text="{Binding Available, StringFormat=0.####, ConverterCulture=bg-BG, Mode=OneWay}" />
                                 <Run Text="{Binding UnitCode, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextBrush}">

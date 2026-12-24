@@ -325,9 +325,9 @@ Step 'Бърза продажба' {
     # Всичко е с клавиатурата, без щракване в полето: проверява и че курсорът е там, където скенерът пише.
     Go 'Продажба'
     Shot $main '17a-prodajba-prazna' -NoFocus
-    [System.Windows.Forms.SendKeys]::SendWait('3800002000018{ENTER}')
-    [System.Windows.Forms.SendKeys]::SendWait('3800002000018{ENTER}')
-    [System.Windows.Forms.SendKeys]::SendWait('3800003000031{ENTER}')
+    [System.Windows.Forms.SendKeys]::SendWait('3800002000025{ENTER}')
+    [System.Windows.Forms.SendKeys]::SendWait('3800002000025{ENTER}')
+    [System.Windows.Forms.SendKeys]::SendWait('3800001000019{ENTER}')
     Start-Sleep -Seconds 2
     [System.Windows.Forms.SendKeys]::SendWait('мляко')
     Start-Sleep -Seconds 2
