@@ -5,6 +5,7 @@
                     xmlns:vmPartners="clr-namespace:Warehouse.Desktop.ViewModels.Partners"
                     xmlns:vmWarehousing="clr-namespace:Warehouse.Desktop.ViewModels.Warehousing"
                     xmlns:vmDocuments="clr-namespace:Warehouse.Desktop.ViewModels.Documents"
+                    xmlns:vmSales="clr-namespace:Warehouse.Desktop.ViewModels.Sales"
                     xmlns:vmInventory="clr-namespace:Warehouse.Desktop.ViewModels.Inventory"
                     xmlns:vmSecurity="clr-namespace:Warehouse.Desktop.ViewModels.Security"
                     xmlns:vmReports="clr-namespace:Warehouse.Desktop.ViewModels.Reports"
@@ -17,6 +18,7 @@
                     xmlns:partners="clr-namespace:Warehouse.Desktop.Views.Partners"
                     xmlns:warehousing="clr-namespace:Warehouse.Desktop.Views.Warehousing"
                     xmlns:documents="clr-namespace:Warehouse.Desktop.Views.Documents"
+                    xmlns:sales="clr-namespace:Warehouse.Desktop.Views.Sales"
                     xmlns:inventory="clr-namespace:Warehouse.Desktop.Views.Inventory"
                     xmlns:security="clr-namespace:Warehouse.Desktop.Views.Security"
                     xmlns:reports="clr-namespace:Warehouse.Desktop.Views.Reports"
@@ -32,6 +34,9 @@
     <!-- Екрани от основното меню -->
     <DataTemplate DataType="{x:Type vm:HomeViewModel}">
         <views:HomeView />
+    </DataTemplate>
+    <DataTemplate DataType="{x:Type vmSales:SaleViewModel}">
+        <sales:SaleView />
     </DataTemplate>
     <DataTemplate DataType="{x:Type vmSecurity:UsersViewModel}">
         <security:UsersView />

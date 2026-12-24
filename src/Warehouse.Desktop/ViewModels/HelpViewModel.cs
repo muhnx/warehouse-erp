@@ -27,6 +27,8 @@ public sealed class HelpViewModel : ViewModelBase
     public IReadOnlyList<ShortcutInfo> Shortcuts { get; } = new List<ShortcutInfo>
     {
         new("Ctrl+1 … Ctrl+9", "Отваряне на модул от менюто по номер (наличните модули)"),
+        new("Ctrl+0", "Продажба"),
+        new("F9", "Записва продажбата (в екран „Продажба“) или приключва документа"),
         new("F1", "Помощ"),
         new("Ctrl+T", "Смяна между светла и тъмна тема"),
         new("Tab / Shift+Tab", "Преминаване между полетата"),

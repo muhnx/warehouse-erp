@@ -28,6 +28,7 @@ using Warehouse.Desktop.ViewModels.Import;
 using Warehouse.Desktop.ViewModels.Labels;
 using Warehouse.Desktop.ViewModels.Reports;
 using Warehouse.Desktop.ViewModels.Partners;
+using Warehouse.Desktop.ViewModels.Sales;
 using Warehouse.Desktop.ViewModels.Security;
 using Warehouse.Desktop.ViewModels.Warehousing;
 using Warehouse.Desktop.Views;
@@ -267,6 +268,8 @@ public partial class App : System.Windows.Application
         builder.Services.AddSingleton<MainViewModel>();
         builder.Services.AddSingleton<MainWindow>();
         builder.Services.AddTransient<HomeViewModel>();
+        // Един екземпляр: започнатата продажба се пази, докато потребителят разглежда други екрани.
+        builder.Services.AddSingleton<SaleViewModel>();
         builder.Services.AddTransient<SettingsViewModel>();
         builder.Services.AddTransient<HelpViewModel>();
         builder.Services.AddTransient<ProductListViewModel>();

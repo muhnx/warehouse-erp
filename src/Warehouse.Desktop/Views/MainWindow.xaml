@@ -18,6 +18,7 @@
         <KeyBinding Key="F1" Command="{Binding OpenHelpCommand}" />
         <KeyBinding Key="T" Modifiers="Control" Command="{Binding ToggleThemeCommand}" />
         <KeyBinding Key="L" Modifiers="Control+Shift" Command="{Binding SignOutCommand}" />
+        <KeyBinding Key="D0" Modifiers="Control" Command="{Binding SelectMenuByNumberCommand}" CommandParameter="0" />
         <KeyBinding Key="D1" Modifiers="Control" Command="{Binding SelectMenuByNumberCommand}" CommandParameter="1" />
         <KeyBinding Key="D2" Modifiers="Control" Command="{Binding SelectMenuByNumberCommand}" CommandParameter="2" />
         <KeyBinding Key="D3" Modifiers="Control" Command="{Binding SelectMenuByNumberCommand}" CommandParameter="3" />
