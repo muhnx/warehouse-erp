@@ -444,6 +444,20 @@ internal sealed class ImportService : IImportService
         CodeAllocator autoCodes = await CreateAutoCodeAllocatorAsync(
             context, CodeSeries.Products, context.Products.Select(p => p.NormalizedCode), rows, cancellationToken).ConfigureAwait(false);
 
+        // Редовете без баркод получават автоматичен вътрешен EAN-13 (ако е включено), различен от баркодовете във файла.
+        BarcodeAllocator? autoBarcodes = null;
+        if (await AutoCodes.IsAutoBarcodeEnabledAsync(context, cancellationToken).ConfigureAwait(false))
+        {
+            autoBarcodes = await AutoCodes.CreateBarcodeAllocatorAsync(context, cancellationToken).ConfigureAwait(false);
+            foreach (ImportRow row in rows)
+            {
+                if (row.Get(ImportKinds.Barcode) is { } fileBarcode)
+                {
+                    autoBarcodes.Reserve(fileBarcode);
+                }
+            }
+        }
+
         foreach (ImportRow row in rows)
         {
             string? code = row.Get(ImportKinds.Code);
@@ -541,9 +555,10 @@ internal sealed class ImportService : IImportService
                 product.SetStockLimits(min, max, reorder);
                 product.ConfigureTracking(batches, serials, expiry, hasMovements: false, unit.DecimalPlaces);
                 IReadOnlyList<PriceHistory> history = product.ChangePrices(purchase, sale, nowUtc, _currentUser.UserId, "Импорт");
-                if (barcode is not null)
+                string? primaryBarcode = barcode ?? autoBarcodes?.Next();
+                if (primaryBarcode is not null)
                 {
-                    product.AddBarcode(barcode, null, isPrimary: true);
+                    product.AddBarcode(primaryBarcode, null, isPrimary: true);
                 }
 
                 created.Add((row, product, history));

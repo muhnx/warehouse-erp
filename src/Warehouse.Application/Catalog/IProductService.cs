@@ -17,6 +17,12 @@ public interface IProductService
     /// <summary>Кодът, който ще получи нов артикул, ако полето „Код“ остане празно (само за показване).</summary>
     Task<string> SuggestCodeAsync(CancellationToken cancellationToken = default);
 
+    /// <summary>Баркодът, който ще получи нов артикул без въведен баркод, или null, ако автоматичният баркод е изключен.</summary>
+    Task<string?> SuggestBarcodeAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Добавя на съществуващ артикул автоматичен вътрешен EAN-13 баркод и го връща. Става основен, ако артикулът няма друг.</summary>
+    Task<string> GenerateBarcodeAsync(long productId, CancellationToken cancellationToken = default);
+
     /// <summary>Създава артикул. Ако <see cref="ProductEditModel.Code"/> е празен, кодът се генерира автоматично.</summary>
     Task<long> CreateAsync(ProductEditModel model, decimal purchasePrice, decimal salePrice, CancellationToken cancellationToken = default);
 

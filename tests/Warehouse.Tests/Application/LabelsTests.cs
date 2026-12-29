@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Warehouse.Application.Labels;
 using Warehouse.Domain.Common;
+using Warehouse.Domain.Settings;
 using Warehouse.Tests.TestSupport;
 using Xunit;
 
@@ -132,6 +133,8 @@ public sealed class LabelsTests
     {
         // Arrange
         await using StockScenario scenario = await StockScenario.CreateAsync(Ct);
+        // Без автоматичен баркод етикетът използва кода на артикула, а кирилицата не може да се кодира.
+        await scenario.SetSettingAsync(SettingKeys.AutoBarcode, "false", Ct);
         long productId = await scenario.CreateProductAsync(Ct, code: "АРТ1");
         ILabelService labels = scenario.Host.Get<ILabelService>();
         LabelTemplateDto template = (await labels.GetTemplatesAsync(Ct))[0];

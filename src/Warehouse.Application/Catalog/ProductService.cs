@@ -212,6 +212,29 @@ internal sealed class ProductService : IProductService
         return await NextCodeAsync(context, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<string?> SuggestBarcodeAsync(CancellationToken cancellationToken = default)
+    {
+        await _permissions.EnsureAsync(Code(Resources.Products, Operations.View), cancellationToken).ConfigureAwait(false);
+        await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+        return await AutoCodes.IsAutoBarcodeEnabledAsync(context, cancellationToken).ConfigureAwait(false)
+            ? await AutoCodes.NextBarcodeAsync(context, cancellationToken).ConfigureAwait(false)
+            : null;
+    }
+
+    public async Task<string> GenerateBarcodeAsync(long productId, CancellationToken cancellationToken = default)
+    {
+        await EnsureBarcodePermissionAsync(cancellationToken).ConfigureAwait(false);
+        await using IWarehouseDbContext context = await _contextFactory.CreateAsync(cancellationToken).ConfigureAwait(false);
+        Product product = await LoadWithChildrenAsync(context, productId, cancellationToken).ConfigureAwait(false);
+        string barcode = await AutoCodes.NextBarcodeAsync(context, cancellationToken).ConfigureAwait(false);
+        ProductBarcode added = product.AddBarcode(barcode, null, isPrimary: product.Barcodes.Count == 0);
+        context.MarkChanged(product, _timeProvider.GetUtcNow().UtcDateTime, _currentUser.UserId);
+        await _audit.AddAsync(context, AuditActions.Update, EntityType, Id(productId),
+            newValues: new { AddedBarcode = barcode, Generated = true }, cancellationToken: cancellationToken).ConfigureAwait(false);
+        await SaveWithPrimarySwapAsync(context, added, cancellationToken).ConfigureAwait(false);
+        return barcode;
+    }
+
     public async Task<long> CreateAsync(ProductEditModel model, decimal purchasePrice, decimal salePrice, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -232,15 +255,45 @@ internal sealed class ProductService : IProductService
         int decimals = await GetUnitDecimalsAsync(context, model.BaseUnitId, cancellationToken).ConfigureAwait(false);
         await ValidateReferencesAsync(context, model, cancellationToken).ConfigureAwait(false);
 
+        // Баркод: въведеният се проверява за уникалност, а при празен се дава автоматичен вътрешен EAN-13 (200…), ако е включено.
+        string? barcode = string.IsNullOrWhiteSpace(model.Barcode) ? null : model.Barcode.Trim();
+        bool autoBarcode = barcode is null && await AutoCodes.IsAutoBarcodeEnabledAsync(context, cancellationToken).ConfigureAwait(false);
+        if (barcode is not null)
+        {
+            await EnsureBarcodeIsFreeAsync(context, barcode, cancellationToken).ConfigureAwait(false);
+        }
+        else if (autoBarcode)
+        {
+            barcode = await AutoCodes.NextBarcodeAsync(context, cancellationToken).ConfigureAwait(false);
+        }
+
         var product = new Product(code, model.Name, model.BaseUnitId, model.CategoryId);
         Apply(product, model, decimals, hasMovements: false);
+        if (barcode is not null)
+        {
+            product.AddBarcode(barcode, null, isPrimary: true);
+        }
+
         DateTime nowUtc = _timeProvider.GetUtcNow().UtcDateTime;
         IReadOnlyList<PriceHistory> history = product.ChangePrices(purchasePrice, salePrice, nowUtc, _currentUser.UserId, "Начални цени");
         context.Products.Add(product);
         await AutoCodes.SaveNewAsync(
                 context,
-                autoCode,
-                async () => product.ChangeCode(await NextCodeAsync(context, cancellationToken).ConfigureAwait(false)),
+                autoCode || autoBarcode,
+                async () =>
+                {
+                    // Друг потребител е взел същия автоматичен код или баркод: вземат се следващите свободни.
+                    if (autoCode)
+                    {
+                        product.ChangeCode(await NextCodeAsync(context, cancellationToken).ConfigureAwait(false));
+                    }
+
+                    if (autoBarcode && product.PrimaryBarcode is string taken)
+                    {
+                        product.RemoveBarcode(taken);
+                        product.AddBarcode(await AutoCodes.NextBarcodeAsync(context, cancellationToken).ConfigureAwait(false), null, isPrimary: true);
+                    }
+                },
                 cancellationToken)
             .ConfigureAwait(false);
 
@@ -251,7 +304,7 @@ internal sealed class ProductService : IProductService
         }
 
         await _audit.AddAsync(context, AuditActions.Create, EntityType, product.Id.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            newValues: new { product.Code, product.Name, purchasePrice, salePrice }, cancellationToken: cancellationToken).ConfigureAwait(false);
+            newValues: new { product.Code, product.Name, Barcode = product.PrimaryBarcode, purchasePrice, salePrice }, cancellationToken: cancellationToken).ConfigureAwait(false);
         await context.SaveWithConcurrencyAsync(cancellationToken).ConfigureAwait(false);
         return product.Id;
     }
@@ -518,6 +571,20 @@ internal sealed class ProductService : IProductService
 
     private static Task<string> NextCodeAsync(IWarehouseDbContext context, CancellationToken cancellationToken) =>
         AutoCodes.NextAsync(context, CodeSeries.Products, context.Products.Select(p => p.NormalizedCode), cancellationToken);
+
+    private static async Task EnsureBarcodeIsFreeAsync(IWarehouseDbContext context, string barcode, CancellationToken cancellationToken)
+    {
+        Guard.Required(barcode, "Баркод", ProductBarcode.MaxCodeLength);
+        var owner = await context.ProductBarcodes
+            .Where(b => b.Code == barcode)
+            .Join(context.Products, b => b.ProductId, p => p.Id, (_, p) => new { p.Code, p.Name })
+            .FirstOrDefaultAsync(cancellationToken)
+            .ConfigureAwait(false);
+        if (owner is not null)
+        {
+            throw new DomainException($"Баркодът {barcode} вече се използва от артикул {owner.Code} „{owner.Name}“.");
+        }
+    }
 
     private static async Task EnsureCodeIsFreeAsync(IWarehouseDbContext context, string code, long? exceptId, CancellationToken cancellationToken)
     {
